@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Finger tweak check</title>
+<meta name="claude:search" content="A mobile-friendly self-check for climbers with a sore finger. You enter your profile and what happened, take phone photos of simple hand positions that on-device hand tracking measures, and get a likely injury category with red flags and a phased recovery and strengthening plan. Educational triage tool, similar to a guided symptom checker for climbing finger pulley, lumbrical, tendon, joint and ligament injuries.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121516);--ink:light-dark(#15191b,#eef0ee);--mut:light-dark(#5b6468,#a3abae);--rock:light-dark(#20282b,#0b0e0f);--chalk:#f3f1ec;--line:light-dark(#dfe3e4,#2c3437);--card:light-dark(#f4f6f6,#1b2022);--acc:#ff5a36;--sup:light-dark(#0f6e78,#46b6c2);--warn:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1f7a3f,#6fd49a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0 0 .4em}h1{font-size:clamp(32px,7vw,50px);font-weight:800}h2{font-size:clamp(24px,4.5vw,32px);font-weight:800}h3{font-size:19px}
+a{color:var(--sup)}p{max-width:68ch}
+header{background:var(--rock);color:var(--chalk);padding:22px 16px 0}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0}
+header p{color:#c8ccca;margin:.2em 0 14px}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px}
+nav button{flex:none;background:transparent;color:#c8ccca;border:1px solid #4a5458;border-radius:99px;padding:8px 14px;font:600 14px Archivo,sans-serif;min-height:40px;cursor:pointer}
+nav button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+nav button:disabled{opacity:.45;cursor:default}
+main{padding:24px 0 40px}
+.card{background:var(--card);border-radius:14px;padding:18px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+label{display:block;font-weight:600;font-size:15px;margin-bottom:4px}
+input,select{width:100%;font:16px Archivo,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+input[type=range]{padding:0;border:0;accent-color:var(--acc)}
+:focus-visible{outline:3px solid var(--sup);outline-offset:2px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:9px 14px;font:15px Archivo,sans-serif;min-height:44px;cursor:pointer}
+.pill.on{background:var(--sup);border-color:var(--sup);color:#fff}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 20px;font:700 16px Archivo,sans-serif;min-height:48px;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mut{color:var(--mut);font-size:14px}
+.note{border-left:4px solid var(--acc);padding:10px 14px;background:var(--card);border-radius:0 10px 10px 0;margin:14px 0}
+.flag{border-left-color:var(--warn)}
+.flag b{color:var(--warn)}
+.q{margin:16px 0}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:720px){.split{grid-template-columns:minmax(0,1fr)}}
+svg.map{width:100%;max-width:440px;display:block;margin:auto;--skin:light-dark(#f2cdb0,#c99b7a);--skinl:light-dark(#c98f68,#8a6046)}
+svg.map.side{margin-top:14px}
+svg.map .skin{fill:var(--skin);stroke:var(--skinl);stroke-width:1.5}
+svg.map .crease{fill:none;stroke:var(--skinl);stroke-width:1.4;stroke-linecap:round}
+svg.map .nail{fill:light-dark(#f8e3d6,#e0bfa8);stroke:var(--skinl)}
+svg.map .z{fill:rgba(15,110,120,.12);stroke:var(--sup);stroke-width:1.6;stroke-dasharray:4 3;cursor:pointer}
+svg.map .z:hover{fill:rgba(15,110,120,.3)}
+svg.map .z.on{fill:var(--acc);fill-opacity:.85;stroke:var(--acc);stroke-dasharray:none}
+svg.map .lead{pointer-events:none;fill:none;stroke:var(--mut);stroke-width:1}svg.map .lead.on{stroke:var(--acc);stroke-width:2}
+svg.map text{font:14px Archivo,sans-serif;fill:var(--ink)}svg.map .lab{cursor:pointer}svg.map .lab.on{fill:var(--acc);font-weight:700}
+svg.map .cap{fill:var(--mut);font-size:12px;pointer-events:none}
+.test{border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.test h3 span{color:var(--mut);font-weight:400;font-size:14px}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:10px}
+.slot{background:var(--card);border-radius:12px;padding:12px}
+.slot canvas,.slot video{width:100%;border-radius:8px;display:block;background:#000}
+.meas{font-size:14px;margin-top:6px}
+.meas b{font-size:18px}
+.fig{display:block;width:140px;flex:none;margin:6px 0}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;margin:8px 0}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--sup)}
+.bar.top i{background:var(--acc)}
+.bar span:last-child{text-align:right;font-weight:700}
+.hero{background:var(--rock);color:var(--chalk);border-radius:16px;padding:22px;margin:0 0 16px}
+.hero .big{font-size:clamp(28px,6vw,44px);font-weight:800;line-height:1.05}
+.hero .mut{color:#b9bfbd}
+.phase{display:grid;grid-template-columns:8px minmax(0,1fr);gap:14px;margin:18px 0}
+.phase>i{border-radius:4px;background:var(--sup)}
+.phase:nth-of-type(1)>i{background:var(--warn)}.phase:last-of-type>i{background:var(--acc)}
+.tl{display:flex;height:30px;border-radius:8px;overflow:hidden;margin:10px 0 4px;font:600 12px Archivo,sans-serif;color:#fff}
+.tl div{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;padding:0 4px}
+ul{padding-left:1.2em}li{margin:4px 0}
+ol.src li{margin:8px 0;font-size:14px}
+footer{background:var(--rock);color:#c8ccca;font-size:14px;padding:20px 0}
+footer a{color:#9fdbe2}
+.loading{font-size:14px;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Finger tweak check</h1>
+<p>A guided self-check for climbers' finger injuries, with camera-measured movement tests and a recovery plan built around you. Educational only, not a diagnosis.</p>
+<nav id="nav"></nav>
+</div></header>
+<main><div class="wrap" id="app"><p class="loading">Loading…</p></div></main>
+<footer><div class="wrap">
+<p><b>Not medical advice.</b> This tool estimates which injury category best fits your answers, using published climbing-medicine research. It cannot see inside your finger. Only a clinician, usually with ultrasound, can diagnose a pulley, tendon or joint injury. If anything feels wrong, see a hand specialist or sports physio.</p>
+<p>Photos are analysed on your device and are not uploaded or saved. Answers are kept only in this browser.</p>
+</div></footer>
+
+<script type="module">
+{
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STEPS = ['Start','You','What happened','Camera tests','Result','Recovery plan','Sources'];
+const FINGERS = {index:[5,6,7,8],middle:[9,10,11,12],ring:[13,14,15,16],little:[17,18,19,20]};
+const blank = () => ({step:0, agreed:false, p:{units:'metric'}, h:{zones:[], grips:[]}, rf:[], t:{}});
+let S = blank();
+try { const s = JSON.parse(localStorage.getItem('ftc1')); if (s && s.p) S = Object.assign(blank(), s); } catch(e) {}
+const hot = window.claude?.hot;
+const save = () => { try { localStorage.setItem('ftc1', JSON.stringify(S)); } catch(e) {} };
+hot?.snapshot?.(() => S);
+
+/* ---------- small UI helpers ---------- */
+const get = k => k.split('.').reduce((o, x) => o?.[x], S);
+const set = (k, v) => { const a = k.split('.'); let o = S; a.slice(0,-1).forEach(x => o = o[x] ??= {}); o[a.at(-1)] = v; save(); };
+const num = (k, lab, ph, extra='') => `<div><label for="${k}">${lab}</label><input id="${k}" data-k="${k}" type="number" inputmode="decimal" placeholder="${ph}" value="${esc(get(k) ?? '')}" ${extra}></div>`;
+const pills = (k, opts, multi) => `<div class="pills" role="group">${opts.map(([v,l]) => {
+  const cur = get(k); const on = multi ? (cur||[]).includes(v) : cur === v;
+  return `<button type="button" class="pill${on?' on':''}" aria-pressed="${on}" data-p="${k}" data-v="${v}"${multi?' data-m="1"':''}>${l}</button>`; }).join('')}</div>`;
+const q = (lab, body, hint='') => `<div class="q"><label>${lab}</label>${hint?`<div class="mut">${hint}</div>`:''}${body}</div>`;
+const pain = (k, lab) => { const v = get(k); return `<div class="q"><label for="${k}">${lab}: <b id="${k}-v">${v ?? 'not rated'}</b></label><input id="${k}" data-k="${k}" data-pain="1" type="range" min="0" max="10" step="1" value="${v ?? 0}" aria-label="${lab}"></div>`; };
+
+/* ---------- reference data ---------- */
+const VGR = Array.from({length:18}, (_, i) => 'V'+i);
+const FONT = ['4','5','5+','6A/6A+','6B/6B+','6C/6C+','7A','7A+','7B/7B+','7C','7C+','8A','8A+','8B','8B+','8C','8C+','9A'];
+const ZONES = [
+  ['dip','Fingertip joint'],['a4','Middle segment (A4)'],['pip_palm','Middle joint, palm side'],['pip_side','Middle joint, side'],
+  ['pip_back','Middle joint, back / all round'],['a2','Base segment (A2)'],['palm','Palm, between fingers'],['forearm','Forearm']];
+const RED = [
+  ['cantbend','I cannot bend the fingertip joint at all'],
+  ['deform','The finger looks bent, crooked or deformed'],
+  ['numb','Numbness, tingling, or the finger is pale, blue or cold'],
+  ['infect','Redness and heat that is spreading, or fever'],
+  ['wound','There is an open cut or wound'],
+  ['bigswell','Large swelling or bruising that keeps growing'],
+  ['trauma','It happened in a fall or the finger was crushed or dislocated']];
+
+const TESTS = [
+  {id:'fist', name:'Full fist', cam:'flex', slots:['injured','healthy'], fig:'fist',
+   how:'Hold the hand up, side-on to the camera, and slowly curl all fingers into a full fist, as far as comfortable. Take one photo of the sore hand and one of the other hand.',
+   ask:[['pain','Pain at the end of the fist']]},
+  {id:'ext', name:'Straighten fully', cam:'ext', slots:['injured','healthy'], fig:'flat',
+   how:'Hold the hand side-on to the camera with all fingers straight, as straight as they will go without pushing. Photo of each hand.',
+   ask:[['pain','Pain when fully straight']]},
+  {id:'fdp', name:'Fingertip-only bend', cam:'dip', slots:['injured'], fig:'fdp',
+   how:'With your other hand, hold the middle segment of the sore finger still. Now try to bend only the fingertip joint. Take the photo while bending.',
+   ask:[['can','Could you bend the fingertip on its own?',[['ok','Yes, no pain'],['hurt','Yes, but it hurts'],['no','No, it will not bend']]]]},
+  {id:'lumb', name:'Lumbrical stress test', cam:'quad', slots:['injured'], fig:'quad',
+   how:'Keep the sore finger straight while curling the neighbouring fingers into a fist (or the reverse: curl the sore finger while the others stay straight). Hold for a few seconds. This splits the tendons and stretches the small lumbrical muscle in the palm.',
+   ask:[['pain','Pain deep in the palm or at the base of the finger']]},
+  {id:'open', name:'Open-hand press', cam:'open', slots:['injured'], fig:'open',
+   how:'Put the fingertips on a table edge in an open-hand (drag) position, fingers gently curved, and press down lightly, about the weight of a bag of sugar. Stop if it hurts sharply.',
+   ask:[['pain','Pain while pressing']]},
+  {id:'crimp', name:'Half-crimp press', cam:'crimp', slots:['injured'], fig:'crimp',
+   how:'Same light press, but in a half-crimp: middle joint bent to about 90°, fingertip flat. Light pressure only. Stop if it hurts sharply.',
+   ask:[['pain','Pain while pressing']]},
+  {id:'side', name:'Side stress', cam:null, fig:'side',
+   how:'Hold the base segment of the sore finger still. With the other hand, gently push the middle segment sideways, first one way, then the other. Do not force it.',
+   ask:[['pain','Pain at the side of the middle joint'],['lax','Did the joint feel loose or open up?',[['no','No'],['unsure','Not sure'],['yes','Yes, it felt loose']]]]},
+  {id:'bow', name:'Bowstring look', cam:'photo', slots:['injured','healthy'], fig:'bow',
+   how:'Hold the sore finger in a half-crimp against light resistance and look along it from the side. Compare with the same finger on the other hand. Photos let you compare side by side.',
+   ask:[['seen','Does the tendon visibly lift away from the bone, like a bowstring?',[['no','No difference'],['unsure','Not sure'],['yes','Yes, it lifts away']]]]}];
+
+const FIGS = {
+  fist:'<path d="M40 110 V60 q0-14 14-14 h56 q16 0 16 16 v18 q0 10-10 10 h-20" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>',
+  flat:'<path d="M30 110 V70 q0-8 8-8 H190" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>',
+  fdp:'<path d="M30 110 V70 q0-8 8-8 H130 l28 22" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M92 50 v26 M110 50 v26" stroke="var(--acc)" stroke-width="5" stroke-linecap="round"/>',
+  quad:'<path d="M30 110 V64 H190" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round"/><path d="M30 100 V80 h50 q14 0 14 14 v10" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>',
+  open:'<path d="M20 60 H90 q30 6 44 34 l10 14" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 112 H210" stroke="var(--mut)" stroke-width="5"/>',
+  crimp:'<path d="M20 50 H100 l24 50 h40" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 108 H210" stroke="var(--mut)" stroke-width="5"/>',
+  side:'<path d="M30 70 H110 l50 -18" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M150 30 l14 20 M150 90 l14 -20" stroke="var(--acc)" stroke-width="4" stroke-linecap="round"/>',
+  bow:'<path d="M20 50 H100 l24 50 h40" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 64 Q90 92 128 110" fill="none" stroke="var(--acc)" stroke-width="3" stroke-dasharray="6 5"/>'};
+const fig = k => `<svg class="fig" viewBox="0 0 220 120" aria-hidden="true" style="color:var(--ink)">${FIGS[k]||''}</svg>`;
+
+/* ---------- MediaPipe hand tracking (loaded from this page's own files) ---------- */
+let HL = null, hlLoading = null;
+const base = new URL('mp/', document.baseURI).href;
+function loadHL(statusEl) {
+  if (HL) return Promise.resolve(HL);
+  if (hlLoading) return hlLoading;
+  if (statusEl) statusEl.textContent = 'Loading the hand tracker (about 20 MB, first time only)…';
+  hlLoading = (async () => {
+    const mp = await import(base + 'vision_bundle.mjs');
+    const fs = await mp.FilesetResolver.forVisionTasks(base.replace(/\/$/, ''));
+    let buf, r = await fetch(base + 'hand_landmarker.task').catch(() => null);
+    if (r?.ok) buf = new Uint8Array(await r.arrayBuffer());
+    else { // the Claude artifact host cannot serve .task files, so it gets a base64 copy instead
+      const bin = atob((await (await fetch(base + 'hand_landmarker.b64.txt')).text()).trim()); buf = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); }
+    HL = await mp.HandLandmarker.createFromOptions(fs, {baseOptions:{modelAssetBuffer: buf, delegate:'CPU'}, runningMode:'IMAGE', numHands:1});
+    return HL;
+  })();
+  hlLoading.catch(() => hlLoading = null);
+  return hlLoading;
+}
+const ang = (a, b, c) => { const u=[a.x-b.x,a.y-b.y,a.z-b.z], v=[c.x-b.x,c.y-b.y,c.z-b.z];
+  const d=u[0]*v[0]+u[1]*v[1]+u[2]*v[2], n=Math.hypot(...u)*Math.hypot(...v); return 180 - Math.acos(Math.max(-1,Math.min(1,d/n)))*180/Math.PI; };
+function angles(w, f) { const [m,p,d,t] = FINGERS[f]; return {mcp:ang(w[0],w[m],w[p]), pip:ang(w[m],w[p],w[d]), dip:ang(w[p],w[d],w[t])}; }
+const EDGES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+function draw(cv, src, lm, finger) {
+  const w = src.videoWidth || src.naturalWidth || src.width, h = src.videoHeight || src.naturalHeight || src.height;
+  const sc = Math.min(1, 900 / w); cv.width = w*sc; cv.height = h*sc;
+  const g = cv.getContext('2d'); g.drawImage(src, 0, 0, cv.width, cv.height);
+  if (!lm) return;
+  const fi = FINGERS[finger] || [];
+  g.lineWidth = Math.max(2, cv.width/180);
+  EDGES.forEach(([a,b]) => { g.strokeStyle = fi.includes(a) && fi.includes(b) ? '#ff5a36' : 'rgba(255,255,255,.85)';
+    g.beginPath(); g.moveTo(lm[a].x*cv.width, lm[a].y*cv.height); g.lineTo(lm[b].x*cv.width, lm[b].y*cv.height); g.stroke(); });
+  lm.forEach((p, i) => { g.fillStyle = fi.includes(i) ? '#ff5a36' : '#46b6c2'; g.beginPath(); g.arc(p.x*cv.width, p.y*cv.height, g.lineWidth*1.6, 0, 7); g.fill(); });
+}
+function assess(test, a, all) {
+  const f = S.p.finger || 'middle', r = Math.round;
+  const others = Object.keys(FINGERS).filter(x => x !== f).map(x => all[x]).filter(Boolean);
+  switch (test.cam) {
+    case 'flex': return `Middle joint (PIP) bend <b>${r(a.pip)}°</b>, fingertip joint (DIP) <b>${r(a.dip)}°</b>. Typical full fist: PIP about 100–110°, DIP 70–90°.`;
+    case 'ext': return `Middle joint resting bend <b>${r(a.pip)}°</b> (0° = perfectly straight). More than 10° more than the other hand suggests an extension lag.`;
+    case 'dip': return a.dip > 25 ? `Fingertip bend <b>${r(a.dip)}°</b>: the deep flexor tendon is working.` : `Fingertip bend only <b>${r(a.dip)}°</b>. If you really cannot bend it, treat this as a red flag.`;
+    case 'quad': { const ok = a.pip < 35 && others.some(o => o.pip > 60) || a.pip > 60 && others.some(o => o.pip < 35);
+      return ok ? `Position looks right: sore finger PIP <b>${r(a.pip)}°</b>, neighbours split away.` : `The finger split is not clear yet (sore finger PIP ${r(a.pip)}°). Separate the sore finger more from its neighbours.`; }
+    case 'crimp': return a.pip >= 65 && a.pip <= 125 ? `Half-crimp position confirmed: PIP <b>${r(a.pip)}°</b>.` : `PIP is ${r(a.pip)}°; a half crimp is closer to 90°. Adjust if you can do so without pain.`;
+    case 'open': return a.pip < 65 ? `Open-hand position confirmed: PIP <b>${r(a.pip)}°</b>.` : `PIP is ${r(a.pip)}°, which is closer to a crimp. Open the hand more.`;
+    default: return 'Photo saved for side-by-side comparison.';
+  }
+}
+async function analyse(test, slot, src) {
+  const box = document.getElementById(`m-${test.id}-${slot}`), cv = document.getElementById(`c-${test.id}-${slot}`);
+  cv.hidden = false; draw(cv, src);
+  try {
+    const hl = await loadHL(box);
+    const res = hl.detect(src.tagName === 'VIDEO' ? cv : src);
+    if (!res.landmarks?.length) { box.innerHTML = 'No hand found. Fill more of the frame with the hand, side-on, in good light, and try again.'; return; }
+    const f = S.p.finger || 'middle', all = {};
+    Object.keys(FINGERS).forEach(x => all[x] = angles(res.worldLandmarks[0], x));
+    draw(cv, src, res.landmarks[0], f);
+    S.t[test.id] ??= {}; S.t[test.id][slot] = {pip:all[f].pip, dip:all[f].dip, mcp:all[f].mcp};
+    save();
+    box.innerHTML = assess(test, all[f], all) + (slot === 'healthy' ? ' <span class="mut">(other hand)</span>' : '');
+  } catch (e) {
+    box.innerHTML = `The hand tracker could not start here (${esc(e.message||e)}). You can still answer the questions below.`;
+  }
+}
+async function live(test, slot) {
+  const box = document.getElementById(`m-${test.id}-${slot}`), wrap = document.getElementById(`v-${test.id}-${slot}`);
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}}); }
+  catch (e) { box.textContent = 'Live camera is blocked in this viewer. Use Take photo instead: it opens your camera app.'; return; }
+  wrap.innerHTML = `<video playsinline muted autoplay></video><div class="row" style="margin-top:8px"><button class="btn" type="button">Capture</button><button class="btn alt" type="button">Cancel</button></div>`;
+  const v = wrap.querySelector('video'); v.srcObject = stream; await v.play();
+  const stop = () => { stream.getTracks().forEach(t => t.stop()); wrap.innerHTML = ''; };
+  const [cap, cancel] = wrap.querySelectorAll('button');
+  cancel.onclick = stop;
+  cap.onclick = async () => { const cv = document.getElementById(`c-${test.id}-${slot}`); draw(cv, v); stop(); await analyse(test, slot, cv); };
+}
+
+/* ---------- triage model ---------- */
+const COND = {
+  pulley:{name:'Pulley strain or rupture', short:'pulley injury'},
+  lumb:{name:'Lumbrical muscle tear', short:'lumbrical tear'},
+  tendon:{name:'Flexor tendon strain or tenosynovitis', short:'flexor tendon strain'},
+  syn:{name:'PIP joint capsulitis (synovitis)', short:'joint capsulitis'},
+  coll:{name:'Collateral ligament sprain', short:'collateral ligament sprain'}};
+function triage() {
+  const h = S.h, t = S.t, p = S.p, z = new Set(h.zones||[]), grips = new Set(h.grips||[]);
+  const tp = (id, k='pain') => t[id]?.[k];
+  const sc = {pulley:1, syn:.5, tendon:.3, lumb:.3, coll:.2};
+  const why = {pulley:[], syn:[], tendon:[], lumb:[], coll:[]};
+  const add = (c, n, w) => { sc[c] += n; why[c].push(w); };
+  const crimpP = tp('crimp') ?? null, openP = tp('open') ?? null;
+  if (h.onset === 'sudden') add('pulley', 2, 'sudden onset while loading');
+  if (h.onset === 'gradual') { add('syn', 2, 'gradual onset'); add('tendon', 1, 'gradual onset'); }
+  if (h.pop === 'yes') add('pulley', 2.5, 'felt or heard a pop');
+  if (grips.has('crimp')) add('pulley', 2, 'hurt in a crimp');
+  if (grips.has('pocket')) add('lumb', 3, 'hurt in a pocket or split-finger grip');
+  if (grips.has('slip')) { add('lumb', 1.5, 'foot slip or hard catch'); add('pulley', .5, 'shock load'); }
+  if (grips.has('twist')) add('coll', 3.5, 'sideways or twisting load');
+  if (grips.has('overuse')) { add('syn', 1.5, 'no single moment, built up over sessions'); add('tendon', 1, 'built up over sessions'); }
+  if (z.has('a2')) add('pulley', 3, 'pain at the base segment (A2 area)');
+  if (z.has('a4')) add('pulley', 3, 'pain at the middle segment (A4 area)');
+  if (z.has('pip_palm')) { add('pulley', 1, 'palm side of middle joint (A3 area)'); add('syn', 1, 'pain at the middle joint'); }
+  if (z.has('pip_back')) add('syn', 3.5, 'pain around or behind the middle joint');
+  if (z.has('pip_side')) add('coll', 3.5, 'pain at the side of the middle joint');
+  if (z.has('palm')) add('lumb', 3.5, 'pain in the palm between fingers');
+  if (z.has('forearm')) add('tendon', 2.5, 'pain spreading into the forearm');
+  if (['a2','a4','pip_palm','palm'].filter(x => z.has(x)).length >= 3) add('tendon', 2, 'pain along the whole palm side');
+  if (h.swell && h.swell !== 'none') { add('syn', h.swell === 'marked' ? 2 : 1, 'swelling'); add('coll', .5, 'swelling'); }
+  if (h.bruise === 'yes') add('pulley', 1, 'bruising');
+  if (h.stiff === 'yes') add('syn', 2, 'morning stiffness');
+  if (+h.days > 42) add('syn', 1.5, 'symptoms for more than 6 weeks');
+  if (crimpP != null && openP != null && crimpP - openP >= 2) add('pulley', 1.5, 'crimp hurts more than open hand');
+  if (crimpP >= 4) add('pulley', 1, 'half-crimp press painful');
+  if (crimpP != null && openP != null && openP - crimpP >= 2) add('lumb', 1, 'open hand hurts more than crimp');
+  if (crimpP >= 3 && openP >= 3 && Math.abs(crimpP - openP) <= 1) add('tendon', 1.5, 'every grip hurts about the same');
+  if (tp('lumb') >= 3) add('lumb', tp('lumb') >= 6 ? 4.5 : 3.5, 'positive lumbrical stress test');
+  if (tp('fdp','can') === 'hurt') add('tendon', 2, 'fingertip-only bend is painful');
+  if (tp('side') >= 3) add('coll', tp('side') >= 6 ? 4 : 3, 'side stress painful');
+  if (tp('fist') >= 3) add('syn', 1, 'pain at end of fist');
+  if (tp('ext') >= 3) add('syn', .5, 'pain when fully straight');
+  if (tp('bow','seen') === 'yes') add('pulley', 3, 'visible bowstringing');
+  const fi = t.fist?.injured, fh = t.fist?.healthy, ei = t.ext?.injured, eh = t.ext?.healthy;
+  let flexDef = null, extLag = null;
+  if (fi && fh) { flexDef = fh.pip - fi.pip; if (flexDef >= 15) add('syn', 2, `${Math.round(flexDef)}° less bend than the other hand`); }
+  if (ei && eh) { extLag = ei.pip - eh.pip; if (extLag >= 10) add('syn', 1.5, `${Math.round(extLag)}° extension lag`); }
+  const T = 2.8, ex = Object.fromEntries(Object.entries(sc).map(([k,v]) => [k, Math.exp(v/T)]));
+  const tot = Object.values(ex).reduce((a,b) => a+b, 0);
+  const ranked = Object.keys(sc).map(k => ({id:k, p:ex[k]/tot, why:why[k]})).sort((a,b) => b.p - a.p);
+  // severity
+  const rest = +h.rest || 0, maxTest = Math.max(0, ...['crimp','open','lumb','side','fist'].map(x => tp(x) ?? 0));
+  let sev = 1 + (rest >= 4 || maxTest >= 6 || h.swell === 'marked' ? 1 : 0) + (rest >= 7 || maxTest >= 9 ? 1 : 0);
+  let grade = 1;
+  if (h.pop === 'yes' || (crimpP ?? 0) >= 5 || (h.swell && h.swell !== 'none')) grade = 2;
+  if (h.pop === 'yes' && (h.swell === 'marked' || h.bruise === 'yes') && (crimpP ?? 6) >= 6) grade = 3;
+  if (tp('bow','seen') === 'unsure') grade = Math.max(grade, 3);
+  if (tp('bow','seen') === 'yes') grade = 4;
+  // flags
+  const flags = [];
+  const rf = new Set(S.rf);
+  RED.forEach(([k,l]) => rf.has(k) && flags.push(l));
+  if (tp('fdp','can') === 'no' && !rf.has('cantbend')) flags.push('You could not bend the fingertip on its own (possible deep flexor tendon avulsion, which needs a hand surgeon within days)');
+  if (tp('bow','seen') === 'yes') flags.push('Visible bowstringing suggests more than one pulley has ruptured (grade IV), which is often treated surgically');
+  if (tp('side','lax') === 'yes') flags.push('The middle joint felt loose under side stress (possible complete ligament tear)');
+  if (+p.age && +p.age < 18 && (z.has('pip_back') || z.has('pip_palm') || h.onset === 'gradual')) flags.push('Under 18 with middle-joint pain: growth-plate stress fractures are common in young climbers and need an X-ray');
+  if (rest >= 7) flags.push('Severe pain at rest');
+  if (+h.days > 42 && ranked[0].id === 'syn') flags.push('Joint pain lasting more than 6 weeks: worth a clinical check, as injection or other treatment may help');
+  const answered = ['onset','pop','swell','rest'].filter(k => h[k] != null).length + (z.size ? 2 : 0) + Object.keys(t).length;
+  const top = ranked[0], gap = top.p - ranked[1].p;
+  const conf = answered < 5 ? 'Low' : top.p >= .6 && gap >= .3 ? 'High' : top.p >= .4 ? 'Moderate' : 'Low';
+  return {ranked, sev, grade, flags, conf, flexDef, extLag};
+}
+
+/* ---------- personalised plan ---------- */
+const PH = { // day each phase ends: [protect, restore motion, rebuild capacity, return to climbing]
+  pulley:{1:[3,14,28,42],2:[10,21,28,49],3:[14,35,49,91],4:[14,42,120,183]},
+  lumb:{1:[3,10,21,28],2:[7,21,35,49],3:[14,35,56,84]},
+  tendon:{1:[5,14,21,35],2:[10,21,35,56],3:[14,35,56,84]},
+  syn:{1:[7,21,28,42],2:[14,28,42,63],3:[14,42,63,91]},
+  coll:{1:[5,14,21,35],2:[10,28,42,56],3:[21,42,70,98]}};
+const TAPE = {pulley:{1:84,2:84,3:182,4:365}};
+function factors() {
+  const p = S.p, out = []; let m = 1;
+  const kg = +p.weight ? (p.units === 'imperial' ? p.weight*0.4536 : +p.weight) : null;
+  const cm = +p.height ? (p.units === 'imperial' ? p.height*2.54 : +p.height) : null;
+  const age = +p.age;
+  if (age >= 30) { const a = age >= 50 ? .3 : age >= 40 ? .2 : .1; m += a; out.push([`Age ${age}`, `+${a*100}%`, 'collagen turnover and tendon healing slow with age']); }
+  const bmi = kg && cm ? kg / (cm/100)**2 : null;
+  if (bmi && bmi > 27) { m += .1; out.push([`BMI ${bmi.toFixed(1)}`, '+10%', 'more load per finger at any grip']); }
+  if (kg && kg > 85) { m += .05; out.push([`${Math.round(kg)} kg`, '+5%', 'higher absolute load when you start hanging again']); }
+  if (+p.years < 2 && p.years !== '' && p.years != null) { m += .1; out.push(['Under 2 years climbing', '+10%', 'pulleys and tendons are still adapting to climbing load']); }
+  if (p.prior === 'yes') { m += .15; out.push(['Previous injury to this finger', '+15%', 're-injury risk is higher']); }
+  if (+S.h.days > 21) { m += .1; out.push([`${S.h.days} days since onset`, '+10%', 'injuries left untreated for weeks tend to settle more slowly']); }
+  m = Math.min(1.6, m);
+  return {m, out, kg, cm, bmi};
+}
+const day = n => { const d = new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate() - (+S.h.days || 0) + n); return d.toLocaleDateString(undefined, {month:'short', day:'numeric'}); };
+function plan(r) {
+  const c = r.ranked[0].id, lvl = c === 'pulley' ? r.grade : Math.min(3, r.sev);
+  const {m, out, kg} = factors(), raw = PH[c][lvl];
+  const ends = raw.map((d, i) => i === 0 ? d : Math.round(raw[0] + (d - raw[0]) * m));
+  const W = kg || 70, k = f => Math.round(W * f / 2.5) * 2.5;
+  const g = Math.max(0, +S.p.grade || 0), V = n => 'V' + Math.max(0, n);
+  const strong = (+S.p.years >= 2 && g >= 5) || S.p.board === 'structured';
+  const tape = c === 'pulley' ? `H-tape the injured pulley whenever you climb until ${day(Math.round(TAPE.pulley[lvl]*m))}.` :
+    c === 'coll' ? 'Buddy-tape to the neighbouring finger on the injured side whenever you climb, for 6–8 weeks.' :
+    c === 'lumb' ? 'Buddy-tape so the sore finger cannot split from its neighbour (tape it to the finger it was pulled away from).' :
+    c === 'syn' ? 'A figure-of-eight or simple circular tape around the middle joint can calm it when climbing restarts.' : 'Taping is optional; it gives little support to tendons.';
+  const avoid = {pulley:'full crimps, small edges, dynamic catches and campusing', lumb:'pockets, one- and two-finger holds, and any grip where the sore finger sits lower or higher than its neighbours',
+    tendon:'high-volume crimping, long sessions and hangboard repeaters', syn:'full crimps, high-volume crimping, and forcing the joint into end-range', coll:'side-pulls and gastons with the sore finger, jamming, and twisting loads'}[c];
+  const P = [
+    {n:'Protect and calm it', d:[0, ends[0]], items:[
+      c === 'pulley' && lvl >= 2 ? `Protect the pulley: a ring splint or tape for ${lvl === 2 ? '10' : '10–14'} days (Schöffl 2003). Grade III is often given a thermoplastic ring.` :
+      c === 'pulley' && lvl === 4 ? 'See a hand surgeon now. Multiple pulley ruptures are usually repaired surgically, and this plan is only an outline of the usual timeline after surgery.' : 'No splint is needed, but stop climbing and anything that hurts.',
+      'Keep the finger moving gently in its pain-free range: tendon glides (straight, hook, full fist, flat fist, tabletop), 10 slow reps, 3 times a day.',
+      c === 'syn' ? 'Calm the joint: contrast or warm hand baths, gentle traction, and no forced bending. Most capsulitis settles with 0–14 days off climbing (Schöffl 2025).' : 'Ice is optional for comfort only; it does not speed healing.',
+      'Keep training what does not hurt: legs, core, shoulders, and pull-ups on a bar with the hand open only if they are pain-free.']},
+    {n:'Restore motion and start light loading', d:[ends[0], ends[1]], items:[
+      'Full pain-free movement is the goal of this phase. Compare your fist and straightening with the other hand each week using the camera tests.',
+      'Soft putty or rice-bucket work: open-hand squeezes 3 × 15, every day, pain no more than 2/10.',
+      'Finger extensor work with a rubber band, 3 × 20.',
+      `Pain rule for every exercise from here on: up to 2/10 during the exercise is fine, as long as the finger is back to normal by the next morning (pain-monitoring model, Silbernagel 2007).`,
+      c === 'lumb' ? 'Gentle lumbrical stretch: the test position, held 20 seconds, 3 times, never into sharp pain.' : 'Light isometric squeezes of a towel or soft ball, 5 × 10 seconds, open hand.']},
+    {n:'Rebuild finger strength', d:[ends[1], ends[2]], items:[
+      `Feet-on-the-floor hangs or no-hang lifts (a block or edge you lift off the floor), 20 mm edge, open hand: 6 × 10 seconds on, 50 seconds off, 1–2 sets, every other day.`,
+      `Start at about ${k(.2)} kg (20% of your ${Math.round(W)} kg bodyweight). Add about ${k(.05)} kg a week while the pain rule holds, aiming for about ${k(.5)}–${k(.6)} kg by ${day(ends[2])}.`,
+      c === 'pulley' || c === 'syn' ? `Add half-crimp only once open hand at ${k(.35)} kg is pain-free; start half-crimp at ${k(.25)} kg.` : `Add half-crimp at ${k(.3)} kg when open hand is pain-free.`,
+      c === 'lumb' ? 'Train all four fingers together only: no pockets or two-finger work yet.' : 'Easy traversing on big holds is fine towards the end of this phase if pain stays under 2/10.',
+      'Optional: 15 g gelatin with some vitamin C about an hour before loading. Small studies show it raises collagen synthesis (Shaw 2017); evidence for fingers is limited.']},
+    {n:'Return to climbing', d:[ends[2], ends[3]], items:[
+      g ? `Start on ${V(g-4)} to ${V(g-3)} problems with big holds and open hand, about half your usual volume, 2 sessions a week with a rest day between. Move up one grade a week while the pain rule holds; aim to be back at ${V(g)} by ${day(ends[3])}.` :
+        'Start on easy climbs with big holds and open hand at about half your usual volume, 2 sessions a week, and move up one grade a week while the pain rule holds.',
+      `Avoid ${avoid} until the last two weeks of this phase.`,
+      tape,
+      `Keep the hangboard work going once a week at the load you reached (about ${k(.6)} kg or more), and warm up fingers on every session: easy climbing then progressive hangs.`]},
+    {n:'Get stronger than before', d:[ends[3], null], items:[
+      strong ? `Max hangs (López-Rivera 2012): 20 mm edge, half crimp, 5 × 10 seconds, 3 minutes rest, twice a week, for 4 weeks, then reassess. Start at bodyweight and add ${k(.025)}–${k(.05)} kg every 1–2 weeks while pain-free.` :
+        `Repeaters on a 20 mm edge, open hand and half crimp: 7 s on, 3 s off × 6, 3 sets, 3 minutes between, twice a week, with feet assisting to about ${k(.7)}–${k(.8)} kg (70–80% bodyweight). Build to full bodyweight over 4–6 weeks. Wait for 2+ years of climbing before max hangs.`,
+      c === 'pulley' ? 'Rebuild the crimp last: add full-crimp training only after 4 pain-free weeks of half crimp.' :
+        c === 'lumb' ? 'Re-introduce pockets slowly: three-finger pockets first, then two-finger, with low load.' : 'Train all grip types evenly so no one structure carries the load.',
+      'Keep 48 hours between hard finger sessions and no more than three finger-intensive days a week. Treat any new pain above 3/10 as a signal to drop back a phase.',
+      'Keep extensor and antagonist work (3 × 20) in the routine.']}];
+  return {c, lvl, ends, m, out, P, tape, W, kgKnown: !!kg};
+}
+
+/* ---------- rendering ---------- */
+function renderNav() {
+  $('#nav').innerHTML = STEPS.map((s, i) => `<button type="button" data-step="${i}" class="${i===S.step?'on':''}"${i>0 && !S.agreed ? ' disabled':''}>${i+1}. ${s}</button>`).join('');
+}
+const navBtns = (back=true, next='Next', dis=false) => `<div class="row" style="margin-top:22px">${back?'<button type="button" class="btn alt" data-go="-1">Back</button>':''}<button type="button" class="btn" data-go="1"${dis?' disabled':''}>${next}</button></div>`;
+const V = {};
+V[0] = () => `
+<div class="split"><div>
+<h2>Sore finger after climbing?</h2>
+<p>In about ten minutes this check walks you through what happened, a few movement tests your phone camera measures, and then shows which injury fits best and a recovery plan sized to you.</p>
+<p>It covers the common climbing finger injuries: pulley strains and ruptures (A2, A3, A4), lumbrical tears, flexor tendon strains, middle-joint capsulitis, and collateral ligament sprains.</p>
+</div><div class="card">
+<h3>Check these first</h3>
+<p class="mut">If any of these apply, stop here and see a doctor or hand specialist soon.</p>
+${pills('rf', RED, true)}
+</div></div>
+<div class="note"><b>This is education, not a diagnosis.</b> The result is a best guess from your answers and published research. Ultrasound by a trained clinician is the standard way to confirm a pulley or tendon injury.</div>
+<label class="row" style="gap:10px;font-weight:400"><input type="checkbox" id="agree" ${S.agreed?'checked':''} style="width:24px;min-height:24px"> I understand this is not medical advice.</label>
+${navBtns(false, 'Start', !S.agreed)}`;
+V[1] = () => `
+<h2>About you</h2><p class="mut">These shape the recovery timeline and the loads in your plan. All optional, but the plan is better with them.</p>
+${q('Units', pills('p.units', [['metric','kg / cm'],['imperial','lb / in']]))}
+<div class="grid">
+${num('p.age','Age','30','min="8" max="90"')}
+${num('p.height', S.p.units==='imperial'?'Height (in)':'Height (cm)', S.p.units==='imperial'?'69':'175')}
+${num('p.weight', S.p.units==='imperial'?'Weight (lb)':'Weight (kg)', S.p.units==='imperial'?'155':'70')}
+${num('p.years','Years climbing','4','min="0" max="60"')}
+<div><label for="p.grade">Hardest boulder grade (last 6 months)</label><select id="p.grade" data-k="p.grade"><option value="">Choose</option>${VGR.map((v,i)=>`<option value="${i}"${String(S.p.grade)===String(i)?' selected':''}>${v} / Font ${FONT[i]}</option>`).join('')}</select></div>
+${num('p.days','Climbing days per week','3','min="0" max="7"')}
+</div>
+${q('Hangboard experience', pills('p.board', [['none','None'],['some','Some, unstructured'],['structured','Structured programme']]))}
+${q('Injured this same finger before?', pills('p.prior', [['no','No'],['yes','Yes']]))}
+${q('Which hand?', pills('p.hand', [['left','Left'],['right','Right']]))}
+${q('Which finger?', pills('p.finger', [['index','Index'],['middle','Middle'],['ring','Ring'],['little','Little']]))}
+${navBtns()}`;
+function mapSVG() {
+  const sel = S.h.zones || [], on = k => sel.includes(k) ? ' on' : '';
+  const fid = S.p.finger || 'middle', right = S.p.hand === 'right', HW = 280, mx = (x, w = 0) => right ? HW - x - w : x;
+  const FG = {index:{x:72,w:40,top:76}, middle:{x:118,w:42,top:46}, ring:{x:166,w:40,top:64}, little:{x:212,w:34,top:116}};
+  const BASE = 214, lab = k => ZONES.find(z => z[0] === k)[1];
+  const zone = (k, shape) => shape.replace('/>', ` class="z${on(k)}" data-z="${k}" tabindex="0" role="button" aria-label="${lab(k)}" aria-pressed="${sel.includes(k)}"/>`);
+  const R = (x, y, w, h, rx, extra = '') => `<rect x="${mx(x, w)}" y="${y}" width="${w}" height="${h}" rx="${rx}"${extra}/>`;
+  // skin: other fingers, thumb, palm, wrist
+  let skin = '';
+  for (const [id, f] of Object.entries(FG)) {
+    const len = BASE - f.top + 20;
+    skin += R(f.x, f.top, f.w, len, f.w / 2, ' class="skin"');
+    const L = BASE - f.top, pip = BASE - L * .5, dip = BASE - L * .78;
+    if (id !== fid) skin += [pip, dip].map(y => `<path d="M${mx(f.x + 8)} ${y} H${mx(f.x + f.w - 8)}" class="crease"/>`).join('');
+  }
+  const thumb = `<rect x="${mx(46, 46)}" y="236" width="46" height="136" rx="23" class="skin" transform="rotate(${right ? 32 : -32} ${mx(69)} 372)"/>`;
+  skin = `${R(90, 370, 140, 110, 18, ' class="skin"')}${thumb}${R(62, 196, 194, 196, 46, ' class="skin"')}` + skin +
+    `<path d="M${mx(80)} 300 Q${mx(150)} 280 ${mx(240)} 262" class="crease"/><path d="M${mx(96)} 336 Q${mx(140)} 300 ${mx(150)} 250" class="crease"/>`;
+  // zones on the chosen finger
+  const f = FG[fid], L = BASE - f.top, pipY = BASE - L * .5, dipY = BASE - L * .78, cx = mx(f.x + f.w / 2);
+  const zs = [
+    ['dip', R(f.x + 3, f.top + 2, f.w - 6, dipY - f.top + 4, (f.w - 6) / 2), (f.top + dipY) / 2],
+    ['a4', R(f.x + 4, dipY + 5, f.w - 8, pipY - dipY - 14, 6), (dipY + pipY) / 2 - 4],
+    ['pip_palm', R(f.x + 4, pipY - 7, f.w - 8, 14, 6), pipY],
+    ['a2', R(f.x + 4, pipY + 9, f.w - 8, BASE - pipY + 6, 8), (pipY + BASE) / 2 + 8],
+    ['palm', R(f.x - 4, BASE + 24, f.w + 8, 62, 16), BASE + 55],
+    ['forearm', R(100, 400, 120, 70, 14), 435]];
+  const side = [mx(f.x - 15, 14), mx(f.x + f.w + 1, 14)].map(x => `<rect x="${x}" y="${pipY - 11}" width="14" height="22" rx="7"/>`);
+  // labels in a column beside the hand, spaced so they never overlap
+  const LX = 300;
+  const rows = [...zs.map(([k, , y]) => [k, y]), ['pip_side', pipY + 1]].sort((a, b) => a[1] - b[1]);
+  let last = -99; rows.forEach(r => { r[2] = Math.max(r[1], last + 30); last = r[2]; });
+  const short = {dip:'Fingertip', a4:'Middle segment (A4)', pip_palm:'Middle joint crease', pip_side:'Side of middle joint', a2:'Base segment (A2)', palm:'Palm below finger', forearm:'Forearm'};
+  const zx = k => k === 'pip_side' ? Math.max(mx(f.x - 15, 14), mx(f.x + f.w + 1, 14)) + 14 : k === 'forearm' ? mx(100, 120) + 120 : mx(f.x, f.w) + f.w;
+  const labels = rows.map(([k, y, ly]) => {
+    return `<path d="M${zx(k)} ${y} L${zx(k) + 6} ${y} L${LX - 4} ${ly}" class="lead${on(k)}"/>` +
+      `<text x="${LX}" y="${ly + 4}" class="lab${on(k)}" data-z="${k}">${short[k]}</text>`; });
+  const vb = '-30 0 480 490';
+  const palmSvg = `<svg class="map" viewBox="${vb}" role="group" aria-label="Palm view of your ${right ? 'right' : 'left'} hand. Tap where it hurts.">
+  <g>${skin}</g>${zs.map(([k, s]) => zone(k, s)).join('')}${side.map(s => zone('pip_side', s)).join('')}${labels.join('')}</svg>`;
+  // side view of the finger for the back of the joint
+  const sideSvg = `<svg class="map side" viewBox="0 0 450 150" role="group" aria-label="Side view of the finger">
+  <path d="M20 112 L150 112 Q178 112 196 98 L262 62 Q280 52 300 56 L372 70 Q392 74 392 92 Q392 110 372 108 L304 100 Q290 98 280 104 L216 140 Q196 150 172 150 L20 150 Z" class="skin"/>
+  <path d="M340 64 L378 72 Q388 76 386 86 L352 80 Z" class="nail"/>
+  ${zone('pip_back', '<ellipse cx="232" cy="80" rx="30" ry="20"/>')}
+  <text x="20" y="22" class="lab${on('pip_back')}" data-z="pip_back">Back of the middle joint, or swollen all round</text>
+  <path d="M200 30 L226 60" class="lead${on('pip_back')}"/>
+  <text x="300" y="140" class="cap">side view, knuckle up</text></svg>`;
+  return palmSvg + `<p class="mut" style="text-align:center;margin:4px 0 0">Palm side of your ${right ? 'right' : 'left'} ${esc(fid)} finger${S.p.finger ? '' : ' (pick your finger on step 2)'}</p>` + sideSvg;
+}
+V[2] = () => `
+<h2>What happened</h2>
+<div class="split"><div>
+${q('How did it start?', pills('h.onset', [['sudden','Suddenly, on one move'],['gradual','Gradually'],['unsure','Not sure']]))}
+${q('Did you feel or hear a pop?', pills('h.pop', [['no','No'],['yes','Yes']]))}
+${q('What were you doing?', pills('h.grips', [['crimp','Crimping'],['pocket','Pocket or split fingers'],['slip','Foot slipped / hard catch'],['twist','Side-pull, jam or twist'],['overuse','No single moment']], true), 'Pick all that fit.')}
+${num('h.days','Days since it started','3','min="0" max="365"')}
+${pain('h.rest','Pain at rest right now')}
+${q('Swelling', pills('h.swell', [['none','None'],['mild','Mild'],['marked','Clearly swollen']]))}
+${q('Bruising?', pills('h.bruise', [['no','No'],['yes','Yes']]))}
+${q('Stiff in the morning?', pills('h.stiff', [['no','No'],['yes','Yes']]))}
+</div><div class="card">
+<label>Where does it hurt?</label><p class="mut">Tap every area that is sore to press or hurts when loaded. Palm side unless marked.</p>
+<div id="hmap">${mapSVG()}</div>
+<p class="mut" id="zl">${(S.h.zones||[]).map(k => ZONES.find(x=>x[0]===k)[1]).join(', ') || 'Nothing selected'}</p>
+</div></div>
+${navBtns()}`;
+V[3] = () => `
+<h2>Camera tests</h2>
+<p>Each test takes a photo. A hand tracker running on your device measures the joint angles of your ${esc(S.p.finger||'middle')} finger and checks the position. Skip any test that hurts sharply.</p>
+<p class="mut" id="hls">Hand tracker: loading…</p>
+<div class="note"><b>Tips:</b> prop the phone up or ask a friend, keep the whole hand in frame, side-on, in good light. <span class="mut">Angles from photos are estimates (roughly ±10°); comparing with your other hand matters more than the raw number.</span></div>
+${TESTS.map(t => `<div class="test" id="t-${t.id}">
+<h3>${t.name} <span>${t.cam && t.cam!=='photo'?'camera measured':t.cam?'photo compare':'no camera'}</span></h3>
+<div class="row" style="align-items:flex-start">${fig(t.fig)}<p style="flex:1 1 260px">${t.how}</p></div>
+${t.slots ? `<div class="slots">${t.slots.map(s => `<div class="slot"><b>${s==='injured'?'Sore hand':'Other hand'}</b>
+<div class="row" style="margin:8px 0">
+<label class="btn" style="margin:0">Take photo<input type="file" accept="image/*" capture="environment" hidden data-cap="${t.id}|${s}"></label>
+<label class="btn alt" style="margin:0">Library<input type="file" accept="image/*" hidden data-cap="${t.id}|${s}"></label>
+<button type="button" class="btn alt" data-live="${t.id}|${s}">Live</button></div>
+<div id="v-${t.id}-${s}"></div><canvas id="c-${t.id}-${s}" hidden></canvas>
+<div class="meas" id="m-${t.id}-${s}">${S.t[t.id]?.[s] ? assess(t, S.t[t.id][s], {}).replace(/Position looks right[^.]*\.|The finger split[^.]*\./, 'Measured earlier.') : ''}</div></div>`).join('')}</div>` : ''}
+${t.ask.map(([k, l, o]) => o ? q(l, pills(`t.${t.id}.${k}`, o)) : pain(`t.${t.id}.${k}`, l)).join('')}
+</div>`).join('')}
+${navBtns(true, 'See my result')}`;
+V[4] = () => {
+  const r = triage(), top = r.ranked[0], c = COND[top.id];
+  const sevTxt = top.id === 'pulley' ? `Estimated grade ${['','I (strain)','II (partial A2/A3 or complete A4)','III (complete A2 or A3)','IV (multiple ruptures)'][r.grade]}` : `Estimated severity: ${['','mild','moderate','severe'][r.sev]}`;
+  return `
+<div class="hero"><div class="mut">Most likely, with ${r.conf.toLowerCase()} confidence</div><div class="big">${c.name}</div><div style="margin-top:8px">${sevTxt}</div></div>
+${r.flags.length ? `<div class="note flag"><b>See a professional</b><ul>${r.flags.map(f=>`<li>${esc(f)}</li>`).join('')}</ul><div class="mut">A hand surgeon or sports doctor, ideally with ultrasound. For a tendon avulsion or a loose joint, go within a few days.</div></div>` : `<div class="note">No red flags from your answers. If pain is not clearly better in 2–3 weeks, or you are unsure, get it checked with ultrasound.</div>`}
+<div class="split"><div>
+<h3>How the categories compare</h3>
+${r.ranked.map((x,i) => `<div class="bar${i?'':' top'}"><span>${COND[x.id].name}</span><i style="width:${Math.max(2, x.p*100).toFixed(0)}%"></i><span>${Math.round(x.p*100)}%</span></div>`).join('')}
+<p class="mut">These are relative fits from a scoring model based on the clinical signs reported in the studies listed under Sources, not tested probabilities.${r.conf==='Low'?' Answer more questions and run more camera tests to sharpen this.':''}</p>
+</div><div class="card">
+<h3>Why ${c.short}</h3>
+<ul>${top.why.length ? top.why.map(w=>`<li>${esc(w)}</li>`).join('') : '<li>Too few answers to tell; this is the most common climbing finger injury, so it leads by default.</li>'}</ul>
+${r.ranked[1].why.length ? `<p class="mut">Also consistent with ${COND[r.ranked[1].id].short}: ${esc(r.ranked[1].why.slice(0,3).join(', '))}.</p>` : ''}
+${r.flexDef != null ? `<p class="mut">Measured fist deficit vs other hand: ${Math.round(r.flexDef)}°.</p>` : ''}
+${r.extLag != null ? `<p class="mut">Measured extension difference vs other hand: ${Math.round(r.extLag)}°.</p>` : ''}
+</div></div>
+<div class="card"><h3>What a clinician would check</h3><p>${{pulley:'Ultrasound at rest and while you press the fingertip against resistance shows how far the tendon lifts from the bone, which grades the pulley injury (Schöffl, Lutter).',lumb:'Ultrasound or MRI of the palm during the lumbrical stress test, and grading I to III (Lutter 2018).',tendon:'Ultrasound of the flexor tendons and their sheath for fluid or tears, and a check that both flexor tendons work independently.',syn:'Ultrasound for joint fluid and capsule thickening, and an X-ray to rule out a fracture or growth-plate injury (Schöffl 2025).',coll:'Stress testing of the joint at 30° bend, ultrasound of the ligament, and an X-ray for a small avulsion fracture.'}[top.id]}</p></div>
+${navBtns(true, 'Build my recovery plan')}`;
+};
+V[5] = () => {
+  const r = triage(), pl = plan(r), tot = pl.ends[3] * 1.25, cols = ['var(--warn)','#c77d16','var(--sup)','#2f8f5b','var(--acc)'];
+  const spans = pl.P.map((p,i) => [p.d[0], p.d[1] ?? tot]);
+  return `
+<h2>Your recovery plan</h2>
+<p>For a likely <b>${COND[pl.c].short}</b>${pl.c==='pulley'?`, grade ${['','I','II','III','IV'][pl.lvl]}`:`, ${['','mild','moderate','severe'][pl.lvl]}`}. Back to your usual climbing around <b>${day(pl.ends[3])}</b>, then building past it.</p>
+<div class="tl" aria-hidden="true">${spans.map(([a,b],i)=>`<div style="flex:${Math.max(1,b-a)};background:${cols[i]}">${i+1}</div>`).join('')}</div>
+<p class="mut">Day 0 is ${day(0)}, when the injury started.</p>
+${r.flags.length ? '<div class="note flag"><b>Get checked first.</b> Your result has red flags. Use this plan only after a clinician has seen the finger and agrees with it.</div>' : ''}
+<div class="card"><h3>What adjusted your timeline</h3>
+${pl.out.length ? `<ul>${pl.out.map(([a,b,c])=>`<li><b>${esc(a)}</b>: ${b}, ${c}</li>`).join('')}</ul>` : '<p>Nothing: you got the baseline timeline.</p>'}
+<p class="mut">Base timelines come from published return-to-climbing data${pl.c==='pulley'?' (Schöffl et al. 2003)':''}. The adjustments (total ×${pl.m.toFixed(2)}, applied after the protection phase) are cautious rules of thumb, not measured effects. Height and weight affect loads and BMI only.${pl.kgKnown?'':' Loads below assume 70 kg; add your weight on step 2.'}</p></div>
+${pl.P.map((p,i)=>`<section class="phase"><i></i><div><h3>${i+1}. ${p.n}</h3><div class="mut">${p.d[1]?`${day(p.d[0])} to ${day(p.d[1])} (days ${p.d[0]}–${p.d[1]})`:`From ${day(p.d[0])}`}</div><ul>${p.items.map(x=>`<li>${x}</li>`).join('')}</ul></div></section>`).join('')}
+<div class="note"><b>Move on to the next phase only when</b> everything in the current one is pain-free (2/10 or less, settled by next morning). If pain jumps above 3/10, drop back one phase for a week. If you are not improving after 2–3 weeks, see a clinician.</div>
+<div class="row"><button type="button" class="btn" id="copy">Copy plan as text</button><span class="mut" id="copied"></span></div>
+${navBtns(true, 'Sources')}`;
+};
+const SRC = [
+  ['Schöffl V, Hochholzer T, Winkelmann HP, Strecker W. Pulley injuries in rock climbers. Wilderness Environ Med. 2003;14(2):94–100. Grading I–IV and return-to-climbing timelines.','https://pubmed.ncbi.nlm.nih.gov/?term=Pulley+injuries+in+rock+climbers+Schoffl+2003'],
+  ['Schöffl V, Schöffl I. Injuries to the finger flexor pulley system in rock climbers: current concepts. J Hand Surg Am. 2006;31(4):647–654.','https://pubmed.ncbi.nlm.nih.gov/?term=Injuries+to+the+finger+flexor+pulley+system+in+rock+climbers+current+concepts'],
+  ['Bosco F, et al. Closed flexor pulley injuries: a literature review and current practice. J Orthop. 2022;34:246–249. Signs, bowstringing, immobilisation by grade.','https://pmc.ncbi.nlm.nih.gov/articles/PMC9483560'],
+  ['To tape or not to tape: annular ligament (pulley) injuries in rock climbers. A systematic review. BMC Sports Sci Med Rehabil. 2022.','https://bmcsportsscimedrehabil.biomedcentral.com/articles/10.1186/s13102-022-00539-6'],
+  ['Schöffl I, et al. Impact of taping after finger flexor tendon pulley ruptures in rock climbers. J Appl Biomech. 2007. H-tape.','https://pubmed.ncbi.nlm.nih.gov/?term=Impact+of+taping+after+finger+flexor+tendon+pulley+ruptures+in+rock+climbers'],
+  ['Schweizer A. Lumbrical tears in rock climbers. J Hand Surg Br. 2003. Mechanism and the split-finger stress test.','https://pubmed.ncbi.nlm.nih.gov/?term=Lumbrical+tears+in+rock+climbers+Schweizer'],
+  ['Lutter C, Schweizer A, Schöffl V, et al. Lumbrical muscle tear: clinical presentation, imaging findings and outcome. 60 patients, grades I–III, all returned to climbing.','https://pubmed.ncbi.nlm.nih.gov/29591320'],
+  ['Schöffl V, Lutter C, et al. Efficacy of a new treatment algorithm for capsulitis of the fingers in rock climbers. Front Sports Act Living. 2025;7:1497110.','https://pmc.ncbi.nlm.nih.gov/articles/PMC11788292/'],
+  ['Schöffl V, Popp D, Küpper T, Schöffl I. Injury trends in rock climbers: evaluation of a case series of 911 injuries between 2009 and 2012. Wilderness Environ Med. 2015. How common each injury is.','https://pubmed.ncbi.nlm.nih.gov/?term=Injury+trends+in+rock+climbers+911+injuries'],
+  ['Lutter C, Tischer T, Schöffl V. Olympic competition climbing: the beginning of a new era. A narrative review. Br J Sports Med. 2021. Tendon, ligament and joint injuries.','https://pubmed.ncbi.nlm.nih.gov/?term=Olympic+competition+climbing+the+beginning+of+a+new+era+narrative+review'],
+  ['Jones G, et al. Primary periphyseal stress injuries of the fingers in adolescent climbers: a critical review. Growth-plate red flag for under-18s.','https://eprints.leedsbeckett.ac.uk/id/eprint/9856/1/PrimaryPeriphysealStressInjuriesOfTheFingersInAdolescentClimbersACriticalReviewAM-JONES.pdf'],
+  ['Silbernagel KG, et al. Continued sports activity, using a pain-monitoring model, during rehabilitation in patients with Achilles tendinopathy. Am J Sports Med. 2007. The 2/10 pain rule.','https://pubmed.ncbi.nlm.nih.gov/?term=pain-monitoring+model+Achilles+tendinopathy+Silbernagel+2007'],
+  ['López-Rivera E, González-Badillo JJ. The effects of two maximum grip strength training methods using the same effort duration and different edge depth on grip endurance in elite climbers. Sports Technology. 2012. Max-hang dosing.','https://scholar.google.com/scholar?q=effects+of+two+maximum+grip+strength+training+methods+edge+depth+elite+climbers'],
+  ['Shaw G, et al. Vitamin C-enriched gelatin supplementation before intermittent activity augments collagen synthesis. Am J Clin Nutr. 2017.','https://pubmed.ncbi.nlm.nih.gov/?term=Vitamin+C-enriched+gelatin+supplementation+augments+collagen+synthesis'],
+  ['Google MediaPipe Hand Landmarker: the on-device hand tracking model that measures the joint angles.','https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker']];
+V[6] = () => `
+<h2>Sources and limits</h2>
+<p>The scoring model weighs the signs each study links to each injury. The pulley timelines follow Schöffl et al. (2003); the others are drawn from the studies below and common sports-physio practice, and are approximate. Personal adjustments are cautious rules of thumb, not measured effects.</p>
+<ol class="src">${SRC.map(([t,u])=>`<li>${esc(t)} <a href="${u}" target="_blank" rel="noopener">Link</a></li>`).join('')}</ol>
+<div class="card"><h3>What this tool cannot do</h3><ul>
+<li>See inside the finger. Pulley grade is confirmed by ultrasound, not by photos or questions.</li>
+<li>Measure swelling, bowstringing or tendon lift precisely. Hand tracking estimates joint angles from photos, with errors around ±10°.</li>
+<li>Replace a hand surgeon, sports doctor or climbing-savvy physiotherapist.</li></ul></div>
+<div class="row" style="margin-top:22px"><button type="button" class="btn alt" data-go="-1">Back</button><button type="button" class="btn alt" id="reset">Start over</button></div>`;
+
+function render() {
+  renderNav();
+  app.innerHTML = V[S.step]();
+  window.scrollTo({top:0});
+  if (S.step === 3) { const st = $('#hls'); loadHL().then(() => st.textContent = 'Hand tracker ready.', e => st.textContent = 'Hand tracker could not load here (' + (e.message || e) + '). You can still answer every question.'); }
+  const on = document.querySelector('nav .on'); if (on) on.parentElement.scrollLeft = on.offsetLeft - 16;
+}
+function planText() {
+  const r = triage(), pl = plan(r);
+  return [`Finger tweak check: recovery plan (educational, not medical advice)`, `Likely: ${COND[pl.c].name}`, r.flags.length ? `Red flags: ${r.flags.join('; ')}` : '', '',
+    ...pl.P.map((p,i) => `${i+1}. ${p.n} (${p.d[1]?`${day(p.d[0])} to ${day(p.d[1])}`:`from ${day(p.d[0])}`})\n` + p.items.map(x => ' - ' + x).join('\n'))].join('\n');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button,[data-z]'); if (!b) return;
+  if (b.dataset.step) { S.step = +b.dataset.step; save(); render(); return; }
+  if (b.dataset.go) { S.step = Math.max(0, Math.min(STEPS.length-1, S.step + +b.dataset.go)); save(); render(); return; }
+  if (b.dataset.p) { const k = b.dataset.p, v = b.dataset.v;
+    if (b.dataset.m) { const a = new Set(get(k)||[]); a.has(v) ? a.delete(v) : a.add(v); set(k, [...a]); }
+    else set(k, get(k) === v ? undefined : v);
+    const grp = b.parentElement; grp.querySelectorAll('.pill').forEach(x => { const on = b.dataset.m ? (get(k)||[]).includes(x.dataset.v) : get(k) === x.dataset.v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+    if (k === 'p.units') render(); return; }
+  if (b.dataset.z) { const a = new Set(S.h.zones||[]), z = b.dataset.z; a.has(z) ? a.delete(z) : a.add(z); S.h.zones = [...a]; save();
+    $('#hmap').innerHTML = mapSVG();
+    $('#zl').textContent = S.h.zones.map(k => ZONES.find(x=>x[0]===k)[1]).join(', ') || 'Nothing selected'; return; }
+  if (b.dataset.live) { const [id, s] = b.dataset.live.split('|'); live(TESTS.find(t => t.id === id), s); return; }
+  if (b.id === 'copy') { try { await navigator.clipboard.writeText(planText()); $('#copied').textContent = 'Copied.'; } catch (err) { $('#copied').textContent = 'Copy was blocked here; select the text on the page instead.'; } return; }
+  if (b.id === 'reset') { S = blank(); save(); render(); }
+});
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.z) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', {bubbles:true})); } });
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.id === 'agree') { S.agreed = el.checked; save(); render(); return; }
+  if (el.dataset.k) { set(el.dataset.k, el.value === '' ? undefined : (el.type === 'number' || el.dataset.pain ? +el.value : el.value));
+    if (el.dataset.pain) { const o = document.getElementById(el.dataset.k + '-v'); if (o) o.textContent = el.value; } }
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.k && el.tagName === 'SELECT') set(el.dataset.k, el.value);
+  if (el.dataset.cap && el.files?.[0]) { const [id, s] = el.dataset.cap.split('|'), img = new Image();
+    img.onload = () => { analyse(TESTS.find(t => t.id === id), s, img); };
+    img.src = URL.createObjectURL(el.files[0]); el.value = ''; }
+});
+const start = d => { if (d && d.p) S = Object.assign(blank(), d); render(); };
+hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script>
+</body>
+</html>
