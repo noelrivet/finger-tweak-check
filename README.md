@@ -6,7 +6,7 @@ A mobile-friendly web app that helps climbers work out which finger injury they 
 
 ## What it does
 
-1. **Red-flag screen:** signs that need a doctor straight away (the fingertip won't bend, deformity, numbness, infection, and so on).
+1. **Red-flag screen:** signs that need a doctor straight away (the fingertip won't bend, deformity, numbness, infection, and so on). Ticking any of them shows a stop screen that says how soon to get seen (today, or within 2–3 days), and the recovery plan stays hidden until the user confirms a clinician has examined the finger.
 2. **Profile:** age, height, weight, years climbing, max grade, hangboard experience, previous injury, hand and finger.
 3. **History:** how it started, pop, grip type, swelling, bruising, stiffness, and a tap map of where it hurts on a drawn hand.
 4. **Camera tests:** full fist, straightening, fingertip-only bend, lumbrical stress, open-hand and half-crimp presses, side stress and a bowstring check. MediaPipe Hand Landmarker runs on the device and measures the PIP and DIP joint angles, then compares the sore hand with the other one.
