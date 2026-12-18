@@ -220,34 +220,169 @@ function assess(test, a, all) {
     default: return 'Photo saved for side-by-side comparison.';
   }
 }
+/* ---------- measurement quality ----------
+   Each measurement is built from several tracker passes: about 1 s of live video, or for a photo the
+   photo plus a mirrored copy. A pass is dropped when the finger shape is impossible; the result is
+   rejected when the passes disagree, so a hidden-fingertip guess is not saved as a real angle. */
+const LIMIT = {mcp:110, pip:125, dip:100};      // beyond these a joint cannot really bend
+const LIVE_MS = 1000, LIVE_MIN = 8, TIMER_S = 5;   // ~1 s of frames (at least 8), 5 s self-timer
+let hlMode = null, liveStop = null;
+const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m-1] + s[m]) / 2; };
+const sd = a => { const m = a.reduce((x, y) => x + y, 0) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length); };
+const other = h => h === 'left' ? 'right' : h === 'right' ? 'left' : null;
+const want = slot => slot === 'healthy' ? other(S.p.hand) : S.p.hand;   // which hand this slot should show
+async function tracker(box, mode) {
+  const hl = await loadHL(box);
+  if (hlMode !== mode) { await hl.setOptions({runningMode: mode, numHands: 2}); hlMode = mode; }
+  return hl;
+}
+// MediaPipe 1.4 labels handedness correctly for ordinary (unmirrored) photos and camera frames;
+// checked against MediaPipe's own right_hands.jpg / left_hands.jpg test images.
+const sideOf = h => h?.[0] ? {side: h[0].categoryName.toLowerCase(), score: h[0].score} : null;
+function pick(res, slot) {   // with two hands in view (e.g. one holding the other), take the one this slot is for
+  if (!res.landmarks?.length) return -1;
+  const w = want(slot), i = res.handedness.findIndex(h => sideOf(h)?.side === w && sideOf(h).score > .6);
+  return i >= 0 ? i : 0;
+}
+function sample(res, i, f, W, H, cam) {
+  const w = res.worldLandmarks[i], l = res.landmarks[i], all = {};
+  Object.keys(FINGERS).forEach(x => all[x] = angles(w, x));
+  const a = all[f], [m, p, d, t] = FINGERS[f], len = (u, v) => Math.hypot(u.x-v.x, u.y-v.y, u.z-v.z);
+  const r1 = len(w[p], w[d]) / len(w[m], w[p]), r2 = len(w[d], w[t]) / len(w[p], w[d]);
+  let bad = '';
+  if (!(r1 > .4 && r1 < 1.8 && r2 > .5 && r2 < 2.1)) bad = 'shape';
+  else if (a.mcp > LIMIT.mcp || a.pip > LIMIT.pip || a.dip > LIMIT.dip) bad = 'range';
+  else if (cam === 'flex') {   // side-on, the bend seen in the picture matches the 3D bend; face-on the fingertips hide
+    const q = l.map(z => ({x: z.x * W, y: z.y * H, z: 0}));
+    if (Math.abs(ang(q[m], q[p], q[d]) - a.pip) > 45) bad = 'view';
+  }
+  return {all, lm: l, hand: sideOf(res.handedness[i]), bad};
+}
+function judge(samples, f, need, maxSpread, live) {
+  const ok = samples.filter(s => !s.bad);
+  if (ok.length < need) {   // name the most common reason the passes were dropped
+    const n = {}; samples.forEach(s => n[s.bad] = (n[s.bad] || 0) + 1);
+    const why = Object.keys(n).sort((x, y) => n[y] - n[x])[0] || 'none';
+    return {fail: ok.length || why === 'none' && samples.length > need ? 'few' : why, n: ok.length, of: samples.length};
+  }
+  const vals = k => ok.map(s => s.all[f][k]), all = {};
+  Object.keys(FINGERS).forEach(x => all[x] = Object.fromEntries(['mcp','pip','dip'].map(k => [k, median(ok.map(s => s.all[x][k]))])));
+  const spread = Math.max(...['pip','dip'].map(k => live ? sd(vals(k)) : Math.max(...vals(k)) - Math.min(...vals(k))));
+  const r = {a: all[f], all, n: ok.length, of: samples.length, spread, best: ok.reduce((b, s) => Math.abs(s.all[f].pip - all[f].pip) < Math.abs(b.all[f].pip - all[f].pip) ? s : b)};
+  if (spread > maxSpread) r.fail = 'spread';
+  return r;
+}
+const WHY = {
+  none: 'No hand found. Fill more of the frame with the hand, side-on, in good light, and try again.',
+  view: 'The camera is looking at the hand face-on, so the fingertips are hidden and the tracker has to guess. Turn the hand side-on, with the sore finger nearest the camera, and retake.',
+  shape: 'The tracker’s 3D outline of the finger has impossible proportions, so its angles can’t be trusted. Retake side-on, in good light, with the whole finger in view.',
+  range: 'The tracker reported more bend than a finger joint can make, which usually means the fingertip was hidden. Retake side-on with the fingertips in view.'};
+function verdict(test, slot, r, live) {
+  const f = S.p.finger || 'middle', rd = Math.round;
+  if (r.fail === 'few') return `<b>Low confidence, retake.</b> The finger was only tracked cleanly in ${r.n} of ${r.of} frames. Keep the whole hand in frame and hold still.`;
+  if (r.fail === 'spread') return `<b>Low confidence, retake.</b> ${live ? `The angle moved by about ±${rd(r.spread)}° during the second.` : `Two passes of the tracker over this photo disagreed by ${rd(r.spread)}°.`} ${live ? 'Hold still for the whole second' : 'This usually means part of the finger is hidden. Try side-on, in better light'}. <span class="mut">(Measured PIP ${rd(r.a.pip)}°, DIP ${rd(r.a.dip)}°, not saved.)</span>`;
+  if (r.fail) return `<b>Low confidence, retake.</b> ${WHY[r.fail]}`;
+  return '';
+}
+async function measured(test, slot, r, box, live) {
+  const f = S.p.finger || 'middle', bad = verdict(test, slot, r, live);
+  if (bad) { box.innerHTML = bad; return; }
+  const keep = () => {
+    S.t[test.id] ??= {}; S.t[test.id][slot] = {pip:r.a.pip, dip:r.a.dip, mcp:r.a.mcp, n:r.n, src: live ? 'live' : 'photo'};
+    save();
+    box.innerHTML = assess(test, r.a, r.all) + (slot === 'healthy' ? ' <span class="mut">(other hand)</span>' : '')
+      + (live ? ` <span class="mut">Median of ${r.n} frames.</span>` : '');
+  };
+  const w = want(slot), h = r.best.hand;
+  if (w && h && h.side !== w && h.score >= .8) {
+    box.innerHTML = `<b>Is this the correct hand?</b> This looks like your <b>${h.side}</b> hand, but this box is for your ${slot === 'healthy' ? 'other' : 'sore'} (<b>${w}</b>) hand. Retake with the ${w} hand. <span class="mut">A mirrored selfie can confuse this check.</span> <button type="button" class="btn alt" style="margin:6px 0 0">It is my ${w} hand, keep it</button>`;
+    box.querySelector('button').onclick = keep; return;
+  }
+  keep();
+}
 async function analyse(test, slot, src) {
+  liveStop?.();
   const box = document.getElementById(`m-${test.id}-${slot}`), cv = document.getElementById(`c-${test.id}-${slot}`);
   cv.hidden = false; draw(cv, src);
   try {
-    const hl = await loadHL(box);
-    const res = hl.detect(src.tagName === 'VIDEO' ? cv : src);
-    if (!res.landmarks?.length) { box.innerHTML = 'No hand found. Fill more of the frame with the hand, side-on, in good light, and try again.'; return; }
-    const f = S.p.finger || 'middle', all = {};
-    Object.keys(FINGERS).forEach(x => all[x] = angles(res.worldLandmarks[0], x));
-    draw(cv, src, res.landmarks[0], f);
-    S.t[test.id] ??= {}; S.t[test.id][slot] = {pip:all[f].pip, dip:all[f].dip, mcp:all[f].mcp};
-    save();
-    box.innerHTML = assess(test, all[f], all) + (slot === 'healthy' ? ' <span class="mut">(other hand)</span>' : '');
+    const hl = await tracker(box, 'IMAGE'), f = S.p.finger || 'middle';
+    const W = src.naturalWidth || src.width, H = src.naturalHeight || src.height;
+    const res = hl.detect(src), i = pick(res, slot);
+    if (i < 0) { box.innerHTML = WHY.none; return; }
+    const samples = [sample(res, i, f, W, H, test.cam)];
+    // second pass on a mirrored copy; angles do not change under mirroring, so a big difference means the tracker is guessing
+    const mc = document.createElement('canvas'); mc.width = W; mc.height = H;
+    const g = mc.getContext('2d'); g.translate(W, 0); g.scale(-1, 1); g.drawImage(src, 0, 0, W, H);
+    const rm = hl.detect(mc), x0 = 1 - res.landmarks[i][0].x;
+    if (rm.landmarks?.length) {
+      const j = rm.landmarks.reduce((b, l, k) => Math.abs(l[0].x - x0) < Math.abs(rm.landmarks[b][0].x - x0) ? k : b, 0);
+      const s2 = sample(rm, j, f, W, H, test.cam); s2.hand = null; samples.push(s2);
+    }
+    draw(cv, src, res.landmarks[i], f);
+    const r = judge(samples, f, 1, 15, false);
+    if (samples[0].bad) r.fail = samples[0].bad;   // the mirrored copy is only a cross-check
+    await measured(test, slot, r, box, false);
   } catch (e) {
     box.innerHTML = `The hand tracker could not start here (${esc(e.message||e)}). You can still answer the questions below.`;
   }
 }
+let beepCtx;
+function beep(hz = 880, ms = 90) {
+  try { beepCtx ??= new AudioContext(); const o = beepCtx.createOscillator(), gn = beepCtx.createGain();
+    o.frequency.value = hz; gn.gain.value = .08; o.connect(gn).connect(beepCtx.destination); o.start(); o.stop(beepCtx.currentTime + ms / 1000); } catch (e) {}
+}
 async function live(test, slot) {
+  liveStop?.();
   const box = document.getElementById(`m-${test.id}-${slot}`), wrap = document.getElementById(`v-${test.id}-${slot}`);
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}}); }
   catch (e) { box.textContent = 'Live camera is blocked in this viewer. Use Take photo instead: it opens your camera app.'; return; }
-  wrap.innerHTML = `<video playsinline muted autoplay></video><div class="row" style="margin-top:8px"><button class="btn" type="button">Capture</button><button class="btn alt" type="button">Cancel</button></div>`;
-  const v = wrap.querySelector('video'); v.srcObject = stream; await v.play();
-  const stop = () => { stream.getTracks().forEach(t => t.stop()); wrap.innerHTML = ''; };
-  const [cap, cancel] = wrap.querySelectorAll('button');
+  const mirror = stream.getVideoTracks()[0]?.getSettings?.().facingMode !== 'environment';   // show the front camera like a mirror
+  wrap.innerHTML = `<div style="position:relative"><video playsinline muted autoplay style="display:none"></video><canvas${mirror ? ' style="transform:scaleX(-1)"' : ''}></canvas>
+<div aria-live="assertive" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:72px;font-weight:800;color:#fff;text-shadow:0 2px 12px #000;pointer-events:none"></div></div>
+<div class="mut" aria-live="polite" style="margin-top:6px"></div>
+<div class="row" style="margin-top:8px"><button class="btn" type="button">Measure in ${TIMER_S} s</button><button class="btn alt" type="button">Measure now</button><button class="btn alt" type="button">Cancel</button></div>`;
+  const v = wrap.querySelector('video'), pv = wrap.querySelector('canvas'), big = wrap.querySelector('[aria-live=assertive]'), info = wrap.querySelector('.mut');
+  const [timed, now, cancel] = wrap.querySelectorAll('button'), f = S.p.finger || 'middle';
+  v.srcObject = stream; await v.play();
+  let on = true, hl = null, raf = 0, last = -1, rec = null;
+  const stop = () => { on = false; cancelAnimationFrame(raf); stream.getTracks().forEach(t => t.stop()); wrap.innerHTML = ''; if (liveStop === stop) liveStop = null; };
+  liveStop = stop;
   cancel.onclick = stop;
-  cap.onclick = async () => { const cv = document.getElementById(`c-${test.id}-${slot}`); draw(cv, v); stop(); await analyse(test, slot, cv); };
+  try { hl = await tracker(info, 'VIDEO'); } catch (e) { box.innerHTML = `The hand tracker could not start here (${esc(e.message||e)}).`; stop(); return; }
+  if (!on) return;
+  info.textContent = 'Get into position, then tap Measure. Hold still for a second when it starts.';
+  const frame = () => {
+    if (!on) return;
+    raf = requestAnimationFrame(frame);
+    if (v.readyState < 2 || v.currentTime === last) return;
+    last = v.currentTime;
+    let res; try { res = hl.detectForVideo(v, performance.now()); } catch (e) { return; }
+    const i = pick(res, slot);
+    draw(pv, v, i >= 0 ? res.landmarks[i] : null, f);
+    if (!rec) { if (i >= 0) { const a = angles(res.worldLandmarks[i], f); info.textContent = `Live: PIP ${Math.round(a.pip)}°, DIP ${Math.round(a.dip)}°`; } return; }
+    const s = i >= 0 ? sample(res, i, f, v.videoWidth, v.videoHeight, test.cam) : {bad:'none'};
+    rec.samples.push(s);
+    if (!s.bad) {   // the picture kept is the frame closest to the running median
+      rec.pips.push(s.all[f].pip);
+      const d = Math.abs(s.all[f].pip - median(rec.pips));
+      if (d <= rec.d) { draw(document.getElementById(`c-${test.id}-${slot}`), v, s.lm, f); rec.frame = true; rec.d = d; }
+    }
+    const el = performance.now() - rec.t0;
+    if (el >= LIVE_MS && rec.samples.length >= LIVE_MIN || el >= 3 * LIVE_MS) {   // slow phones sample a little longer
+      const r = judge(rec.samples, f, LIVE_MIN, 8, true), cv = document.getElementById(`c-${test.id}-${slot}`);
+      beep(1320, 140); stop();
+      if (rec.frame) cv.hidden = false;
+      measured(test, slot, r, box, true);
+    }
+  };
+  frame();
+  const go = () => { big.textContent = ''; info.textContent = 'Measuring… hold still.'; rec = {samples: [], pips: [], t0: performance.now(), d: 1e9}; };
+  const countdown = n => { if (!on) return; if (!n) { go(); return; }
+    big.textContent = n; beep(n === 1 ? 990 : 660); setTimeout(() => countdown(n - 1), 1000); };
+  const arm = () => { timed.disabled = now.disabled = true; };
+  timed.onclick = () => { arm(); info.textContent = 'Get into position…'; countdown(TIMER_S); };
+  now.onclick = () => { arm(); go(); };
 }
 
 /* ---------- triage model ---------- */
