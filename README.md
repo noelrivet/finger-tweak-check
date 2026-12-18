@@ -37,5 +37,6 @@ Photos never leave the device. Answers are stored in the browser's `localStorage
 
 ## Limits
 
-- Joint angles from a single photo are estimates, accurate to roughly ±10°.
+- Joint angles are estimates, accurate to roughly ±10°. Live mode takes the median of about a second of frames; a photo is checked against a mirrored second pass. Readings where the passes disagree, the finger shape is impossible, or (for the full fist) the hand is face-on so the fingertips are hidden are rejected with a "low confidence, retake" message instead of being saved.
+- The hand check (sore hand vs other hand) trusts MediaPipe's handedness label only when it is at least 80% sure, and can be fooled by mirrored selfies, so the user can override it.
 - The triage weights and the personal timeline multipliers are rules of thumb based on the published clinical signs. They have not been validated against diagnosed cases.
