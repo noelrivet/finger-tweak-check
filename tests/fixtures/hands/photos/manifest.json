@@ -1,0 +1,8 @@
+[
+  { "file": "pointing_up.jpg", "hand": "right", "finger": "index", "pip": 0, "dip": 0, "truth": "estimated", "note": "Index finger held straight." },
+  { "file": "pointing_up.jpg", "hand": "right", "finger": "middle", "pip": 100, "dip": null, "truth": "estimated", "note": "Middle finger curled into the palm; fingertip hidden, so DIP is not scored." },
+  { "file": "victory.jpg", "hand": "right", "finger": "index", "pip": 0, "dip": 0, "truth": "estimated", "note": "Index finger held straight." },
+  { "file": "victory.jpg", "hand": "right", "finger": "middle", "pip": 0, "dip": 0, "truth": "estimated", "note": "Middle finger held straight." },
+  { "file": "fist.jpg", "hand": "right", "finger": "middle", "pip": 100, "dip": null, "truth": "estimated", "note": "Full fist; fingertip hidden, so DIP is not scored." },
+  { "file": "thumb_up.jpg", "hand": "right", "finger": "index", "pip": 100, "dip": null, "truth": "estimated", "note": "Fingers curled round, seen side-on; fingertip hidden, so DIP is not scored." }
+]

@@ -25,6 +25,21 @@ python3 -m http.server 8000
 
 On GitHub Pages or any static host, the **Live** button uses the camera directly. Inside a Claude artifact, live camera is blocked, so "Take photo" opens the phone's camera app instead.
 
+## Tests
+
+```bash
+npm ci
+npx playwright install chromium
+npm test                # unit tests, then the end-to-end tests
+npm run test:e2e        # end-to-end only
+```
+
+- **End to end** (`tests/e2e/`): Playwright on a Pixel 7 viewport walks every step, uploads a hand photo, checks that the tracker loads and measures it, and fails on any console error or sideways scrolling.
+- **Tracking accuracy** (`tests/e2e/tracking.spec.js`): runs the app's tracker on hand photos with known joint angles (`tests/fixtures/hands/`) and fails if accuracy drops below the recorded baseline. Each CI run posts an accuracy table in the job summary.
+- **Unit tests**: any `*.test.js` file, run with `node --test`.
+
+CI runs all of them on every pull request, and the Pages deploy waits for them.
+
 ## Layout
 
 | Path | What |

@@ -1,0 +1,149 @@
+{
+  "summary": {
+    "rendered": {
+      "found": 11,
+      "total": 13,
+      "meanError": 21
+    },
+    "photos": {
+      "found": 6,
+      "total": 6,
+      "meanError": 15.5
+    }
+  },
+  "rows": {
+    "rendered/right-middle-straight.png#middle": {
+      "found": true,
+      "pip": 19.4,
+      "dip": 15.2,
+      "pipErr": 18.4,
+      "dipErr": 4.5
+    },
+    "rendered/right-middle-pip30.png#middle": {
+      "found": true,
+      "pip": 26,
+      "dip": 15.2,
+      "pipErr": 3.7,
+      "dipErr": 10.5
+    },
+    "rendered/right-middle-pip60.png#middle": {
+      "found": true,
+      "pip": 15.2,
+      "dip": 18.9,
+      "pipErr": 44.5,
+      "dipErr": 21.8
+    },
+    "rendered/right-middle-pip60-side.png#middle": {
+      "found": true,
+      "pip": 41.2,
+      "dip": 10.3,
+      "pipErr": 18.5,
+      "dipErr": 30.4
+    },
+    "rendered/left-ring-pip80.png#ring": {
+      "found": true,
+      "pip": 53.5,
+      "dip": 22.5,
+      "pipErr": 27.5,
+      "dipErr": 0.1
+    },
+    "rendered/left-index-pip45.png#index": {
+      "found": true,
+      "pip": 24.4,
+      "dip": 49.9,
+      "pipErr": 21.4,
+      "dipErr": 18.1
+    },
+    "rendered/right-little-pip70.png#little": {
+      "found": true,
+      "pip": 34.9,
+      "dip": 65.4,
+      "pipErr": 36.6,
+      "dipErr": 27.3
+    },
+    "rendered/right-openhand.png#middle": {
+      "found": true,
+      "pip": 51.3,
+      "dip": 50.9,
+      "pipErr": 11.6,
+      "dipErr": 9.8
+    },
+    "rendered/right-halfcrimp.png#middle": {
+      "found": true,
+      "pip": 62.5,
+      "dip": 31.8,
+      "pipErr": 27.2,
+      "dipErr": 11.1
+    },
+    "rendered/left-halfcrimp.png#ring": {
+      "found": false,
+      "pip": null,
+      "dip": null,
+      "pipErr": null,
+      "dipErr": null
+    },
+    "rendered/right-fist.png#middle": {
+      "found": true,
+      "pip": 89.1,
+      "dip": 56.2,
+      "pipErr": 10.6,
+      "dipErr": 19.5
+    },
+    "rendered/left-fist.png#ring": {
+      "found": false,
+      "pip": null,
+      "dip": null,
+      "pipErr": null,
+      "dipErr": null
+    },
+    "rendered/left-middle-lumbrical.png#middle": {
+      "found": true,
+      "pip": 47.9,
+      "dip": 53.3,
+      "pipErr": 46.9,
+      "dipErr": 42.6
+    },
+    "photos/pointing_up.jpg#index": {
+      "found": true,
+      "pip": 5.2,
+      "dip": 32.7,
+      "pipErr": 5.2,
+      "dipErr": 32.7
+    },
+    "photos/pointing_up.jpg#middle": {
+      "found": true,
+      "pip": 86.5,
+      "dip": 86.8,
+      "pipErr": 13.5,
+      "dipErr": null
+    },
+    "photos/victory.jpg#index": {
+      "found": true,
+      "pip": 4.7,
+      "dip": 35.6,
+      "pipErr": 4.7,
+      "dipErr": 35.6
+    },
+    "photos/victory.jpg#middle": {
+      "found": true,
+      "pip": 25.8,
+      "dip": 13,
+      "pipErr": 25.8,
+      "dipErr": 13
+    },
+    "photos/fist.jpg#middle": {
+      "found": true,
+      "pip": 96.4,
+      "dip": 98.9,
+      "pipErr": 3.6,
+      "dipErr": null
+    },
+    "photos/thumb_up.jpg#index": {
+      "found": true,
+      "pip": 105.6,
+      "dip": 54.5,
+      "pipErr": 5.6,
+      "dipErr": null
+    }
+  }
+}
