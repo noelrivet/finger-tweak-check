@@ -1,0 +1,15 @@
+{
+  "name": "finger-tweak-check",
+  "private": true,
+  "description": "Tests for the Finger tweak check static site. The site itself has no build step.",
+  "scripts": {
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test",
+    "test:e2e": "playwright test",
+    "fixtures:hands": "node tests/fixtures/hands/generate.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "three": "0.187.0"
+  }
+}

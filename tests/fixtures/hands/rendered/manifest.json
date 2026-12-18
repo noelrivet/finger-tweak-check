@@ -1,0 +1,418 @@
+[
+  {
+    "file": "right-middle-straight.png",
+    "hand": "right",
+    "finger": "middle",
+    "pip": 1,
+    "dip": 10.7,
+    "truth": "exact",
+    "pose": {
+      "bg": 3820122,
+      "frame": 0.9,
+      "id": "right-middle-straight",
+      "hand": "right",
+      "finger": "middle",
+      "fingers": {},
+      "view": {
+        "roll": 180,
+        "yaw": -50
+      }
+    }
+  },
+  {
+    "file": "right-middle-pip30.png",
+    "hand": "right",
+    "finger": "middle",
+    "pip": 29.7,
+    "dip": 25.7,
+    "truth": "exact",
+    "pose": {
+      "bg": 3820122,
+      "frame": 0.9,
+      "id": "right-middle-pip30",
+      "hand": "right",
+      "finger": "middle",
+      "fingers": {
+        "middle": {
+          "pip": 30,
+          "dip": 15
+        }
+      },
+      "view": {
+        "roll": 180,
+        "yaw": -50
+      }
+    }
+  },
+  {
+    "file": "right-middle-pip60.png",
+    "hand": "right",
+    "finger": "middle",
+    "pip": 59.7,
+    "dip": 40.7,
+    "truth": "exact",
+    "pose": {
+      "bg": 3820122,
+      "frame": 0.9,
+      "id": "right-middle-pip60",
+      "hand": "right",
+      "finger": "middle",
+      "fingers": {
+        "middle": {
+          "mcp": 10,
+          "pip": 60,
+          "dip": 30
+        }
+      },
+      "view": {
+        "roll": 180,
+        "yaw": -40
+      }
+    }
+  },
+  {
+    "file": "right-middle-pip60-side.png",
+    "hand": "right",
+    "finger": "middle",
+    "pip": 59.7,
+    "dip": 40.7,
+    "truth": "exact",
+    "pose": {
+      "bg": 3820122,
+      "frame": 0.9,
+      "id": "right-middle-pip60-side",
+      "hand": "right",
+      "finger": "middle",
+      "fingers": {
+        "middle": {
+          "mcp": 10,
+          "pip": 60,
+          "dip": 30
+        }
+      },
+      "view": {
+        "roll": 180,
+        "yaw": 20
+      }
+    }
+  },
+  {
+    "file": "left-ring-pip80.png",
+    "hand": "left",
+    "finger": "ring",
+    "pip": 81,
+    "dip": 22.4,
+    "truth": "exact",
+    "pose": {
+      "bg": 3820122,
+      "frame": 0.9,
+      "id": "left-ring-pip80",
+      "hand": "left",
+      "finger": "ring",
+      "fingers": {
+        "ring": {
+          "mcp": 15,
+          "pip": 80,
+          "dip": 25
+        }
+      },
+      "view": {
+        "roll": 180,
+        "yaw": 50
+      }
+    }
+  },
+  {
+    "file": "left-index-pip45.png",
+    "hand": "left",
+    "finger": "index",
+    "pip": 45.8,
+    "dip": 31.8,
+    "truth": "exact",
+    "pose": {
+      "bg": 3820122,
+      "frame": 0.9,
+      "id": "left-index-pip45",
+      "hand": "left",
+      "finger": "index",
+      "fingers": {
+        "index": {
+          "mcp": 10,
+          "pip": 45,
+          "dip": 40
+        }
+      },
+      "view": {
+        "roll": 180,
+        "yaw": 50
+      }
+    }
+  },
+  {
+    "file": "right-little-pip70.png",
+    "hand": "right",
+    "finger": "little",
+    "pip": 71.5,
+    "dip": 38.1,
+    "truth": "exact",
+    "pose": {
+      "bg": 3820122,
+      "frame": 0.9,
+      "id": "right-little-pip70",
+      "hand": "right",
+      "finger": "little",
+      "fingers": {
+        "little": {
+          "mcp": 10,
+          "pip": 70,
+          "dip": 35
+        }
+      },
+      "view": {
+        "roll": 180,
+        "yaw": -50
+      }
+    }
+  },
+  {
+    "file": "right-openhand.png",
+    "hand": "right",
+    "finger": "middle",
+    "pip": 39.7,
+    "dip": 60.7,
+    "truth": "exact",
+    "pose": {
+      "bg": 3820122,
+      "frame": 0.9,
+      "id": "right-openhand",
+      "hand": "right",
+      "finger": "middle",
+      "fingers": {
+        "index": {
+          "mcp": 30,
+          "pip": 40,
+          "dip": 50
+        },
+        "middle": {
+          "mcp": 30,
+          "pip": 40,
+          "dip": 50
+        },
+        "ring": {
+          "mcp": 30,
+          "pip": 40,
+          "dip": 50
+        },
+        "little": {
+          "mcp": 30,
+          "pip": 40,
+          "dip": 50
+        }
+      },
+      "view": {
+        "roll": 180,
+        "yaw": -40
+      }
+    }
+  },
+  {
+    "file": "right-halfcrimp.png",
+    "hand": "right",
+    "finger": "middle",
+    "pip": 89.7,
+    "dip": 20.7,
+    "truth": "exact",
+    "pose": {
+      "bg": 3820122,
+      "frame": 0.9,
+      "id": "right-halfcrimp",
+      "hand": "right",
+      "finger": "middle",
+      "fingers": {
+        "index": {
+          "mcp": 20,
+          "pip": 90,
+          "dip": 10
+        },
+        "middle": {
+          "mcp": 20,
+          "pip": 90,
+          "dip": 10
+        },
+        "ring": {
+          "mcp": 20,
+          "pip": 90,
+          "dip": 10
+        },
+        "little": {
+          "mcp": 20,
+          "pip": 90,
+          "dip": 10
+        }
+      },
+      "view": {
+        "roll": 180,
+        "yaw": -20
+      }
+    }
+  },
+  {
+    "file": "left-halfcrimp.png",
+    "hand": "left",
+    "finger": "ring",
+    "pip": 91,
+    "dip": 7.9,
+    "truth": "exact",
+    "pose": {
+      "bg": 3820122,
+      "frame": 0.9,
+      "id": "left-halfcrimp",
+      "hand": "left",
+      "finger": "ring",
+      "fingers": {
+        "index": {
+          "mcp": 20,
+          "pip": 90,
+          "dip": 10
+        },
+        "middle": {
+          "mcp": 20,
+          "pip": 90,
+          "dip": 10
+        },
+        "ring": {
+          "mcp": 20,
+          "pip": 90,
+          "dip": 10
+        },
+        "little": {
+          "mcp": 20,
+          "pip": 90,
+          "dip": 10
+        }
+      },
+      "view": {
+        "roll": 180,
+        "yaw": 20
+      }
+    }
+  },
+  {
+    "file": "right-fist.png",
+    "hand": "right",
+    "finger": "middle",
+    "pip": 99.7,
+    "dip": 75.7,
+    "truth": "exact",
+    "pose": {
+      "bg": 3820122,
+      "frame": 0.9,
+      "id": "right-fist",
+      "hand": "right",
+      "finger": "middle",
+      "fingers": {
+        "index": {
+          "mcp": 70,
+          "pip": 100,
+          "dip": 65
+        },
+        "middle": {
+          "mcp": 70,
+          "pip": 100,
+          "dip": 65
+        },
+        "ring": {
+          "mcp": 70,
+          "pip": 100,
+          "dip": 65
+        },
+        "little": {
+          "mcp": 70,
+          "pip": 100,
+          "dip": 65
+        }
+      },
+      "view": {
+        "roll": 180,
+        "yaw": -20
+      }
+    }
+  },
+  {
+    "file": "left-fist.png",
+    "hand": "left",
+    "finger": "ring",
+    "pip": 101,
+    "dip": 62.2,
+    "truth": "exact",
+    "pose": {
+      "bg": 3820122,
+      "frame": 0.9,
+      "id": "left-fist",
+      "hand": "left",
+      "finger": "ring",
+      "fingers": {
+        "index": {
+          "mcp": 70,
+          "pip": 100,
+          "dip": 65
+        },
+        "middle": {
+          "mcp": 70,
+          "pip": 100,
+          "dip": 65
+        },
+        "ring": {
+          "mcp": 70,
+          "pip": 100,
+          "dip": 65
+        },
+        "little": {
+          "mcp": 70,
+          "pip": 100,
+          "dip": 65
+        }
+      },
+      "view": {
+        "roll": 180,
+        "yaw": 20
+      }
+    }
+  },
+  {
+    "file": "left-middle-lumbrical.png",
+    "hand": "left",
+    "finger": "middle",
+    "pip": 1,
+    "dip": 10.7,
+    "truth": "exact",
+    "pose": {
+      "bg": 3820122,
+      "frame": 0.9,
+      "id": "left-middle-lumbrical",
+      "hand": "left",
+      "finger": "middle",
+      "fingers": {
+        "index": {
+          "mcp": 70,
+          "pip": 100,
+          "dip": 65
+        },
+        "ring": {
+          "mcp": 70,
+          "pip": 100,
+          "dip": 65
+        },
+        "little": {
+          "mcp": 70,
+          "pip": 100,
+          "dip": 65
+        }
+      },
+      "view": {
+        "roll": 180,
+        "yaw": 40
+      }
+    }
+  }
+]

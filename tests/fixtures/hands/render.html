@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Hand fixture renderer</title>
+<style>html,body{margin:0;background:#d9d4cc}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// Renders the WebXR generic hand model (W3C licence, see README.md) with exact joint angles,
+// so the photos used by tests/e2e/tracking.spec.js have known ground truth.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const W = 720, H = 960;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const FINGERS = { index: 'index-finger', middle: 'middle-finger', ring: 'ring-finger', little: 'pinky-finger' };
+const SEG = ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'];
+const cache = {};
+
+async function load(hand) {
+  if (cache[hand]) return cache[hand];
+  const gltf = await new GLTFLoader().loadAsync(`./generic-hand-${hand}.glb`);
+  const root = gltf.scene, nodes = {};
+  root.traverse(o => { if (o.name) nodes[o.name] = o;
+    if (o.isMesh) { o.material = new THREE.MeshStandardMaterial({ color: 0xd9a07f, roughness: 0.75, metalness: 0 }); o.frustumCulled = false; } });
+  const rest = {};
+  Object.entries(nodes).forEach(([k, o]) => rest[k] = { p: o.position.clone(), q: o.quaternion.clone() });
+  return cache[hand] = { root, nodes, rest };
+}
+
+// pose = { hand:'right'|'left', fingers:{ index:{mcp,pip,dip}, ... }, view:{ yaw, pitch, roll }, light }
+window.renderPose = async pose => {
+  const { root, nodes, rest } = await load(pose.hand);
+  Object.entries(rest).forEach(([k, r]) => { nodes[k].position.copy(r.p); nodes[k].quaternion.copy(r.q); });
+  const sign = pose.hand === 'right' ? 1 : -1;
+  for (const [f, prefix] of Object.entries(FINGERS)) {
+    const a = pose.fingers?.[f] || {};
+    const chain = SEG.map(s => nodes[`${prefix}-${s}`]);
+    // joints that bend: proximal (MCP), intermediate (PIP), distal (DIP)
+    [['mcp', 1], ['pip', 2], ['dip', 3]].forEach(([j, i]) => {
+      const deg = a[j] || 0; if (!deg) return;
+      const J = chain[i], pivot = J.position.clone();
+      const axis = new THREE.Vector3(1, 0, 0).applyQuaternion(J.quaternion).normalize();
+      const R = new THREE.Quaternion().setFromAxisAngle(axis, sign * THREE.MathUtils.degToRad(deg));
+      for (let k = i; k < chain.length; k++) {
+        const n = chain[k];
+        n.position.sub(pivot).applyQuaternion(R).add(pivot);
+        n.quaternion.premultiply(R);
+      }
+    });
+  }
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(pose.bg ?? 0xd9d4cc);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a6a, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(0.4, 0.6, 1); scene.add(sun);
+  const holder = new THREE.Group(); holder.add(root); scene.add(holder);
+  const v = pose.view || {};
+  holder.rotation.set(THREE.MathUtils.degToRad(v.pitch || 0), THREE.MathUtils.degToRad(v.yaw || 0), THREE.MathUtils.degToRad(v.roll || 0), 'YXZ');
+  holder.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root, true), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+  const cam = new THREE.PerspectiveCamera(30, W / H, 0.01, 10);
+  const dist = Math.max(s.x / (W / H), s.y) / (2 * Math.tan(THREE.MathUtils.degToRad(15))) * (pose.frame || 1.35) + s.z;
+  cam.position.set(c.x, c.y, c.z + dist); cam.lookAt(c);
+  renderer.render(scene, cam);
+  scene.remove(holder);
+  // Ground truth: flexion at each joint from the posed joint positions, with the same
+  // formula the app uses (180° minus the angle between the two bones; 0° = straight).
+  const flex = (a, b, c) => 180 - THREE.MathUtils.radToDeg(a.clone().sub(b).angleTo(c.clone().sub(b)));
+  const truth = {};
+  for (const [f, prefix] of Object.entries(FINGERS)) {
+    const P = SEG.map(s => nodes[`${prefix}-${s}`].position);
+    truth[f] = { pip: flex(P[1], P[2], P[3]), dip: flex(P[2], P[3], P[4]) };
+  }
+  return { png: renderer.domElement.toDataURL('image/png'), truth };
+};
+window.rendererReady = true;
+</script></body></html>
