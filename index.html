@@ -40,6 +40,15 @@ input[type=range]{padding:0;border:0;accent-color:var(--acc)}
 .note{border-left:4px solid var(--acc);padding:10px 14px;background:var(--card);border-radius:0 10px 10px 0;margin:14px 0}
 .flag{border-left-color:var(--warn)}
 .flag b{color:var(--warn)}
+.stop{background:light-dark(#fdecea,#3a1513);border:2px solid var(--warn);border-radius:16px;padding:22px;margin:0 0 16px}
+.stop h2{color:var(--warn);margin-top:0;font-size:clamp(24px,5vw,34px);line-height:1.1}
+.stop .when{font-size:19px;font-weight:700;margin:6px 0 2px}
+.stop ul{margin:6px 0 14px}
+.rfwarn:empty{display:none}
+.rfwarn{margin-top:12px;padding:10px 12px;border-radius:10px;background:light-dark(#fdecea,#3a1513);border:1px solid var(--warn);color:var(--ink)}
+.rfwarn b{color:var(--warn)}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:14px 0}
+.check input{width:24px;min-height:24px;flex:none;margin-top:1px}
 .q{margin:16px 0}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
 @media(max-width:720px){.split{grid-template-columns:minmax(0,1fr)}}
@@ -101,7 +110,7 @@ const app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STEPS = ['Start','You','What happened','Camera tests','Result','Recovery plan','Sources'];
 const FINGERS = {index:[5,6,7,8],middle:[9,10,11,12],ring:[13,14,15,16],little:[17,18,19,20]};
-const blank = () => ({step:0, agreed:false, p:{units:'metric'}, h:{zones:[], grips:[]}, rf:[], t:{}});
+const blank = () => ({step:0, agreed:false, p:{units:'metric'}, h:{zones:[], grips:[]}, rf:[], t:{}, stopAck:[], cleared:false});
 let S = blank();
 try { const s = JSON.parse(localStorage.getItem('ftc1')); if (s && s.p) S = Object.assign(blank(), s); } catch(e) {}
 const hot = window.claude?.hot;
@@ -132,6 +141,16 @@ const RED = [
   ['wound','There is an open cut or wound'],
   ['bigswell','Large swelling or bruising that keeps growing'],
   ['trauma','It happened in a fall or the finger was crushed or dislocated']];
+/* How soon each start-screen red flag needs a clinician. Kept separate from RED so scoring code doesn't depend on it. */
+const URGENT = {
+  now: {when:'Get seen today', where:'Go to an emergency department or urgent care now. Do not wait to see if it settles.', ids:['numb','infect','deform','wound','trauma']},
+  soon: {when:'See a hand specialist within 2–3 days', where:'Book a hand surgeon or sports doctor this week, ideally one who can scan it with ultrasound. A tendon pulled off the bone (fingertip that will not bend) needs surgery within about 7–10 days to repair well.', ids:['cantbend','bigswell']}};
+const rfList = () => (S.rf || []).filter(k => RED.some(r => r[0] === k));
+const urgency = () => { const rf = rfList(); return rf.some(k => URGENT.now.ids.includes(k)) ? URGENT.now : rf.length ? URGENT.soon : null; };
+const rfLabels = () => rfList().map(k => RED.find(r => r[0] === k)[1]);
+const needStop = () => !S.cleared && rfList().some(k => !(S.stopAck || []).includes(k));
+const rfWarn = () => { const u = urgency(); return u ? `<b>${u.when}.</b> ${u.where}` : ''; };
+const clearedBox = () => `<label class="check"><input type="checkbox" id="cleared" ${S.cleared?'checked':''}> <span>A doctor, hand surgeon or physio has examined my finger and agrees I can follow a self-guided plan.</span></label>`;
 
 const TESTS = [
   {id:'fist', name:'Full fist', cam:'flex', slots:['injured','healthy'], fig:'fist',
@@ -403,6 +422,31 @@ function renderNav() {
 }
 const navBtns = (back=true, next='Next', dis=false) => `<div class="row" style="margin-top:22px">${back?'<button type="button" class="btn alt" data-go="-1">Back</button>':''}<button type="button" class="btn" data-go="1"${dis?' disabled':''}>${next}</button></div>`;
 const V = {};
+const stopView = () => { const u = urgency(); return `
+<div class="stop" role="alert">
+<h2>Stop: get this finger seen first</h2>
+<p class="when">${u.when}</p>
+<p>${u.where}</p>
+<p style="margin-bottom:2px">You ticked:</p>
+<ul>${rfLabels().map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+<p>These signs can mean a torn tendon, a fracture, a dislocation, an infection or damage to the nerves or blood supply. A self-check cannot rule these out, and the wrong exercises can make them worse.</p>
+</div>
+<div class="card">
+<h3>Already been checked?</h3>
+${clearedBox()}
+<p class="mut">You can also carry on through the questions to learn more. Your recovery plan stays hidden until you confirm a clinician has checked the finger.</p>
+</div>
+<div class="row" style="margin-top:22px"><button type="button" class="btn alt" id="stopback">Back to the checklist</button><button type="button" class="btn" id="stopgo">${S.cleared ? 'Continue' : 'Continue without a plan'}</button></div>`; };
+const planLocked = r => { const u = urgency(), rf = rfLabels(); return `
+<h2>Your plan is on hold</h2>
+<div class="stop">
+<h2 style="font-size:22px">Get checked by a clinician first</h2>
+${u ? `<p class="when">${u.when}</p><p>${u.where}</p>` : '<p>See a hand surgeon or sports doctor, ideally with ultrasound. For a tendon avulsion or a loose joint, go within a few days.</p>'}
+<ul>${[...new Set([...rf, ...r.flags])].map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+</div>
+<p>A rehab plan built from a self-check could be wrong or harmful with these signs, so it is hidden until someone has examined the finger. Bring your result page to the appointment.</p>
+<div class="card">${clearedBox()}</div>
+${navBtns(true, 'Sources')}`; };
 V[0] = () => `
 <div class="split"><div>
 <h2>Sore finger after climbing?</h2>
@@ -412,6 +456,7 @@ V[0] = () => `
 <h3>Check these first</h3>
 <p class="mut">If any of these apply, stop here and see a doctor or hand specialist soon.</p>
 ${pills('rf', RED, true)}
+<div class="rfwarn" id="rfwarn" role="status" aria-live="polite">${rfWarn()}</div>
 </div></div>
 <div class="note"><b>This is education, not a diagnosis.</b> The result is a best guess from your answers and published research. Ultrasound by a trained clinician is the standard way to confirm a pulley or tendon injury.</div>
 <label class="row" style="gap:10px;font-weight:400"><input type="checkbox" id="agree" ${S.agreed?'checked':''} style="width:24px;min-height:24px"> I understand this is not medical advice.</label>
@@ -538,14 +583,16 @@ ${r.extLag != null ? `<p class="mut">Measured extension difference vs other hand
 ${navBtns(true, 'Build my recovery plan')}`;
 };
 V[5] = () => {
-  const r = triage(), pl = plan(r), tot = pl.ends[3] * 1.25, cols = ['var(--warn)','#c77d16','var(--sup)','#2f8f5b','var(--acc)'];
+  const r0 = triage();
+  if ((r0.flags.length || rfList().length) && !S.cleared) return planLocked(r0);
+  const r = r0, pl = plan(r), tot = pl.ends[3] * 1.25, cols = ['var(--warn)','#c77d16','var(--sup)','#2f8f5b','var(--acc)'];
   const spans = pl.P.map((p,i) => [p.d[0], p.d[1] ?? tot]);
   return `
 <h2>Your recovery plan</h2>
 <p>For a likely <b>${COND[pl.c].short}</b>${pl.c==='pulley'?`, grade ${['','I','II','III','IV'][pl.lvl]}`:`, ${['','mild','moderate','severe'][pl.lvl]}`}. Back to your usual climbing around <b>${day(pl.ends[3])}</b>, then building past it.</p>
 <div class="tl" aria-hidden="true">${spans.map(([a,b],i)=>`<div style="flex:${Math.max(1,b-a)};background:${cols[i]}">${i+1}</div>`).join('')}</div>
 <p class="mut">Day 0 is ${day(0)}, when the injury started.</p>
-${r.flags.length ? '<div class="note flag"><b>Get checked first.</b> Your result has red flags. Use this plan only after a clinician has seen the finger and agrees with it.</div>' : ''}
+${r.flags.length || rfList().length ? `<div class="note flag"><b>You confirmed a clinician has checked this finger.</b> Follow their advice where it differs from this plan, and go back if anything gets worse.${clearedBox()}</div>` : ''}
 <div class="card"><h3>What adjusted your timeline</h3>
 ${pl.out.length ? `<ul>${pl.out.map(([a,b,c])=>`<li><b>${esc(a)}</b>: ${b}, ${c}</li>`).join('')}</ul>` : '<p>Nothing: you got the baseline timeline.</p>'}
 <p class="mut">Base timelines come from published return-to-climbing data${pl.c==='pulley'?' (Schöffl et al. 2003)':''}. The adjustments (total ×${pl.m.toFixed(2)}, applied after the protection phase) are cautious rules of thumb, not measured effects. Height and weight affect loads and BMI only.${pl.kgKnown?'':' Loads below assume 70 kg; add your weight on step 2.'}</p></div>
@@ -582,7 +629,7 @@ V[6] = () => `
 
 function render() {
   renderNav();
-  app.innerHTML = V[S.step]();
+  app.innerHTML = S.step > 0 && needStop() ? stopView() : V[S.step]();
   window.scrollTo({top:0});
   if (S.step === 3) { const st = $('#hls'); loadHL().then(() => st.textContent = 'Hand tracker ready.', e => st.textContent = 'Hand tracker could not load here (' + (e.message || e) + '). You can still answer every question.'); }
   const on = document.querySelector('nav .on'); if (on) on.parentElement.scrollLeft = on.offsetLeft - 16;
@@ -602,18 +649,23 @@ document.addEventListener('click', async e => {
     if (b.dataset.m) { const a = new Set(get(k)||[]); a.has(v) ? a.delete(v) : a.add(v); set(k, [...a]); }
     else set(k, get(k) === v ? undefined : v);
     const grp = b.parentElement; grp.querySelectorAll('.pill').forEach(x => { const on = b.dataset.m ? (get(k)||[]).includes(x.dataset.v) : get(k) === x.dataset.v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
-    if (k === 'p.units') render(); return; }
+    if (k === 'p.units') render();
+    if (k === 'rf') { const w = $('#rfwarn'); if (w) w.innerHTML = rfWarn(); }
+    return; }
   if (b.dataset.z) { const a = new Set(S.h.zones||[]), z = b.dataset.z; a.has(z) ? a.delete(z) : a.add(z); S.h.zones = [...a]; save();
     $('#hmap').innerHTML = mapSVG();
     $('#zl').textContent = S.h.zones.map(k => ZONES.find(x=>x[0]===k)[1]).join(', ') || 'Nothing selected'; return; }
   if (b.dataset.live) { const [id, s] = b.dataset.live.split('|'); live(TESTS.find(t => t.id === id), s); return; }
   if (b.id === 'copy') { try { await navigator.clipboard.writeText(planText()); $('#copied').textContent = 'Copied.'; } catch (err) { $('#copied').textContent = 'Copy was blocked here; select the text on the page instead.'; } return; }
+  if (b.id === 'stopback') { S.step = 0; save(); render(); return; }
+  if (b.id === 'stopgo') { S.stopAck = rfList(); save(); render(); return; }
   if (b.id === 'reset') { S = blank(); save(); render(); }
 });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.z) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', {bubbles:true})); } });
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.id === 'agree') { S.agreed = el.checked; save(); render(); return; }
+  if (el.id === 'cleared') { S.cleared = el.checked; save(); if (S.step === 5) render(); else { const g = $('#stopgo'); if (g) g.textContent = S.cleared ? 'Continue' : 'Continue without a plan'; } return; }
   if (el.dataset.k) { set(el.dataset.k, el.value === '' ? undefined : (el.type === 'number' || el.dataset.pain ? +el.value : el.value));
     if (el.dataset.pain) { const o = document.getElementById(el.dataset.k + '-v'); if (o) o.textContent = el.value; } }
 });
