@@ -59,6 +59,7 @@ svg.map .cap{fill:var(--mut);font-size:12px;pointer-events:none}
 .slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:10px}
 .slot{background:var(--card);border-radius:12px;padding:12px}
 .slot canvas,.slot video{width:100%;border-radius:8px;display:block;background:#000}
+.slot canvas[hidden]{display:none}
 .meas{font-size:14px;margin-top:6px}
 .meas b{font-size:18px}
 .fig{display:block;width:140px;flex:none;margin:6px 0}
@@ -79,6 +80,18 @@ ol.src li{margin:8px 0;font-size:14px}
 footer{background:var(--rock);color:#c8ccca;font-size:14px;padding:20px 0}
 footer a{color:#9fdbe2}
 .loading{font-size:14px;color:var(--mut)}
+.tprog{display:flex;align-items:center;gap:12px;margin:4px 0 6px}
+.tprog b{white-space:nowrap}
+.dots{display:flex;flex-wrap:wrap;gap:6px}
+.dots button{width:30px;height:30px;min-height:30px;border-radius:50%;border:2px solid var(--line);background:var(--bg);color:var(--mut);font:600 13px Archivo,sans-serif;padding:0;cursor:pointer}
+.dots button.done{background:var(--sup);border-color:var(--sup);color:#fff}
+.dots button.cur{border-color:var(--acc);color:var(--ink)}
+.dots button.done.cur{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--acc)}
+details.tips{margin:8px 0}details.tips summary{cursor:pointer;font-weight:600;font-size:15px;min-height:32px}
+.test.one{margin-top:10px}
+.tnav{position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom));margin-top:12px;border-top:1px solid var(--line);z-index:2}
+.tnav .btn{flex:1 1 0}
+.gaps li{margin:8px 0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -399,8 +412,36 @@ function plan(r) {
 
 /* ---------- rendering ---------- */
 function renderNav() {
-  $('#nav').innerHTML = STEPS.map((s, i) => `<button type="button" data-step="${i}" class="${i===S.step?'on':''}"${i>0 && !S.agreed ? ' disabled':''}>${i+1}. ${s}</button>`).join('');
+  const none = gaps().none;
+  $('#nav').innerHTML = STEPS.map((s, i) => { const lock = i>0 && !S.agreed || (i===4 || i===5) && none;
+    return `<button type="button" data-step="${i}" class="${i===S.step && gateTo==null?'on':''}"${lock ? ' disabled':''}${(i===4 || i===5) && none && S.agreed ? ' title="Answer at least one question first"':''}>${i+1}. ${s}</button>`; }).join('');
 }
+/* camera tests: one per screen, and a check before the result */
+const testDone = t => { const v = S.t[t.id]; return !!v && (t.ask.some(([k]) => v[k] != null) || (t.slots||[]).some(x => v[x])); };
+function gaps() {
+  const h = S.h, n = TESTS.filter(testDone).length, m = [];
+  if (!h.onset) m.push(['How did it start?', 2]);
+  if (!(h.grips||[]).length) m.push(['What were you doing?', 2]);
+  if (!(h.zones||[]).length) m.push(['Where does it hurt?', 2]);
+  if (n < TESTS.length) m.push([`Camera tests: ${n} of ${TESTS.length} done`, 3]);
+  return {m, n, none: !n && !h.onset && !(h.grips||[]).length && !(h.zones||[]).length};
+}
+let gateTo = null;
+const navLock = () => { if (!S.agreed) return; const none = gaps().none;
+  [4, 5].forEach(i => { const b = document.querySelector(`nav [data-step="${i}"]`); if (b) { b.disabled = none; none ? b.title = 'Answer at least one question first' : b.removeAttribute('title'); } }); };
+const markDot = () => { navLock(); if (S.step !== 3 || gateTo != null) return; const i = S.ti|0, b = document.querySelector(`[data-tj="${i}"]`); if (b) b.classList.toggle('done', testDone(TESTS[i])); };
+const goStep = n => {
+  n = Math.max(0, Math.min(STEPS.length-1, n));
+  if (n >= 4 && n <= 5 && S.step < 4 && gateTo == null && gaps().m.length) { gateTo = n; render(); return; }
+  gateTo = null; S.step = n; save(); render();
+};
+const gateView = () => { const g = gaps(), tgt = gateTo;
+  return `
+<h2>${g.none ? 'Nothing answered yet' : 'Before your result'}</h2>
+<p>${g.none ? 'The result is built entirely from your answers, so there is nothing to work from yet. Answer at least one of these first:' : 'Some answers are still missing:'}</p>
+<ul class="gaps">${g.m.map(([l, st]) => `<li><b>${esc(l)}</b> <button type="button" class="btn alt" style="min-height:40px;padding:6px 14px;margin-left:6px" data-gfix="${st}">Answer</button></li>`).join('')}</ul>
+${g.none ? '' : `<div class="note">With fewer answers the result is shown with <b>low confidence</b>, and an injury type with no supporting answers can lead by default (a pulley injury, the most common one). The more tests you do, the more the comparison with your other hand counts.</div>`}
+<div class="row" style="margin-top:22px"><button type="button" class="btn alt" data-gfix="back">Back to the tests</button>${g.none ? '' : `<button type="button" class="btn" data-gok="${tgt}">See result anyway</button>`}</div>`; };
 const navBtns = (back=true, next='Next', dis=false) => `<div class="row" style="margin-top:22px">${back?'<button type="button" class="btn alt" data-go="-1">Back</button>':''}<button type="button" class="btn" data-go="1"${dis?' disabled':''}>${next}</button></div>`;
 const V = {};
 V[0] = () => `
@@ -499,12 +540,15 @@ ${q('Stiff in the morning?', pills('h.stiff', [['no','No'],['yes','Yes']]))}
 <p class="mut" id="zl">${(S.h.zones||[]).map(k => ZONES.find(x=>x[0]===k)[1]).join(', ') || 'Nothing selected'}</p>
 </div></div>
 ${navBtns()}`;
-V[3] = () => `
+V[3] = () => {
+  const i = S.ti = Math.max(0, Math.min(TESTS.length-1, S.ti|0)), t = TESTS[i], last = i === TESTS.length-1;
+  return `
 <h2>Camera tests</h2>
-<p>Each test takes a photo. A hand tracker running on your device measures the joint angles of your ${esc(S.p.finger||'middle')} finger and checks the position. Skip any test that hurts sharply.</p>
+${i === 0 ? `<p>Each test takes a photo. A hand tracker running on your device measures the joint angles of your ${esc(S.p.finger||'middle')} finger and checks the position. Skip any test that hurts sharply.</p>` : ''}
 <p class="mut" id="hls">Hand tracker: loading…</p>
-<div class="note"><b>Tips:</b> prop the phone up or ask a friend, keep the whole hand in frame, side-on, in good light. <span class="mut">Angles from photos are estimates (roughly ±10°); comparing with your other hand matters more than the raw number.</span></div>
-${TESTS.map(t => `<div class="test" id="t-${t.id}">
+<div class="tprog"><b>Test ${i+1} of ${TESTS.length}</b><div class="dots" role="group" aria-label="Jump to a test">${TESTS.map((x, j) => `<button type="button" data-tj="${j}" class="${testDone(x)?'done':''}${j===i?' cur':''}" aria-label="Test ${j+1}: ${esc(x.name)}${testDone(x)?', done':''}"${j===i?' aria-current="step"':''}>${j+1}</button>`).join('')}</div></div>
+<details class="tips"${i === 0 ? ' open' : ''}><summary>Photo tips</summary><p>Prop the phone up or ask a friend, keep the whole hand in frame, side-on, in good light. <span class="mut">Angles from photos are estimates (roughly ±10°); comparing with your other hand matters more than the raw number.</span></p></details>
+<div class="test one" id="t-${t.id}">
 <h3>${t.name} <span>${t.cam && t.cam!=='photo'?'camera measured':t.cam?'photo compare':'no camera'}</span></h3>
 <div class="row" style="align-items:flex-start">${fig(t.fig)}<p style="flex:1 1 260px">${t.how}</p></div>
 ${t.slots ? `<div class="slots">${t.slots.map(s => `<div class="slot"><b>${s==='injured'?'Sore hand':'Other hand'}</b>
@@ -515,8 +559,9 @@ ${t.slots ? `<div class="slots">${t.slots.map(s => `<div class="slot"><b>${s==='
 <div id="v-${t.id}-${s}"></div><canvas id="c-${t.id}-${s}" hidden></canvas>
 <div class="meas" id="m-${t.id}-${s}">${S.t[t.id]?.[s] ? assess(t, S.t[t.id][s], {}).replace(/Position looks right[^.]*\.|The finger split[^.]*\./, 'Measured earlier.') : ''}</div></div>`).join('')}</div>` : ''}
 ${t.ask.map(([k, l, o]) => o ? q(l, pills(`t.${t.id}.${k}`, o)) : pain(`t.${t.id}.${k}`, l)).join('')}
-</div>`).join('')}
-${navBtns(true, 'See my result')}`;
+</div>
+<div class="row tnav"><button type="button" class="btn alt" data-ti="-1">Back</button><button type="button" class="btn alt" data-ti="skip">Skip</button><button type="button" class="btn" data-ti="1">${last ? 'See my result' : 'Next'}</button></div>`;
+};
 V[4] = () => {
   const r = triage(), top = r.ranked[0], c = COND[top.id];
   const sevTxt = top.id === 'pulley' ? `Estimated grade ${['','I (strain)','II (partial A2/A3 or complete A4)','III (complete A2 or A3)','IV (multiple ruptures)'][r.grade]}` : `Estimated severity: ${['','mild','moderate','severe'][r.sev]}`;
@@ -581,10 +626,11 @@ V[6] = () => `
 <div class="row" style="margin-top:22px"><button type="button" class="btn alt" data-go="-1">Back</button><button type="button" class="btn alt" id="reset">Start over</button></div>`;
 
 function render() {
+  document.querySelectorAll('video').forEach(v => v.srcObject?.getTracks?.().forEach(t => t.stop()));
   renderNav();
-  app.innerHTML = V[S.step]();
+  app.innerHTML = gateTo != null ? gateView() : V[S.step]();
   window.scrollTo({top:0});
-  if (S.step === 3) { const st = $('#hls'); loadHL().then(() => st.textContent = 'Hand tracker ready.', e => st.textContent = 'Hand tracker could not load here (' + (e.message || e) + '). You can still answer every question.'); }
+  if (S.step === 3 && gateTo == null) { const st = $('#hls'); loadHL().then(() => st.textContent = 'Hand tracker ready.', e => st.textContent = 'Hand tracker could not load here (' + (e.message || e) + '). You can still answer every question.'); }
   const on = document.querySelector('nav .on'); if (on) on.parentElement.scrollLeft = on.offsetLeft - 16;
 }
 function planText() {
@@ -596,16 +642,24 @@ function planText() {
 /* ---------- events ---------- */
 document.addEventListener('click', async e => {
   const b = e.target.closest('button,[data-z]'); if (!b) return;
-  if (b.dataset.step) { S.step = +b.dataset.step; save(); render(); return; }
-  if (b.dataset.go) { S.step = Math.max(0, Math.min(STEPS.length-1, S.step + +b.dataset.go)); save(); render(); return; }
+  if (b.dataset.step) { gateTo = null; goStep(+b.dataset.step); return; }
+  if (b.dataset.go) { goStep(S.step + +b.dataset.go); return; }
+  if (b.dataset.ti) { const i = S.ti|0, d = b.dataset.ti === '-1' ? -1 : 1;
+    if (i + d < 0) goStep(2); else if (i + d >= TESTS.length) goStep(4); else { S.ti = i + d; save(); render(); } return; }
+  if (b.dataset.tj) { S.ti = +b.dataset.tj; save(); render(); return; }
+  if (b.dataset.gok) { const n = +b.dataset.gok; gateTo = null; S.step = n; save(); render(); return; }
+  if (b.dataset.gfix) { const f = b.dataset.gfix; gateTo = null;
+    if (f === 'back') { S.step = 3; save(); render(); return; }
+    if (f === '3') S.ti = Math.max(0, TESTS.findIndex(t => !testDone(t)));
+    S.step = +f; save(); render(); return; }
   if (b.dataset.p) { const k = b.dataset.p, v = b.dataset.v;
     if (b.dataset.m) { const a = new Set(get(k)||[]); a.has(v) ? a.delete(v) : a.add(v); set(k, [...a]); }
     else set(k, get(k) === v ? undefined : v);
     const grp = b.parentElement; grp.querySelectorAll('.pill').forEach(x => { const on = b.dataset.m ? (get(k)||[]).includes(x.dataset.v) : get(k) === x.dataset.v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
-    if (k === 'p.units') render(); return; }
+    if (k === 'p.units') render(); markDot(); return; }
   if (b.dataset.z) { const a = new Set(S.h.zones||[]), z = b.dataset.z; a.has(z) ? a.delete(z) : a.add(z); S.h.zones = [...a]; save();
     $('#hmap').innerHTML = mapSVG();
-    $('#zl').textContent = S.h.zones.map(k => ZONES.find(x=>x[0]===k)[1]).join(', ') || 'Nothing selected'; return; }
+    $('#zl').textContent = S.h.zones.map(k => ZONES.find(x=>x[0]===k)[1]).join(', ') || 'Nothing selected'; navLock(); return; }
   if (b.dataset.live) { const [id, s] = b.dataset.live.split('|'); live(TESTS.find(t => t.id === id), s); return; }
   if (b.id === 'copy') { try { await navigator.clipboard.writeText(planText()); $('#copied').textContent = 'Copied.'; } catch (err) { $('#copied').textContent = 'Copy was blocked here; select the text on the page instead.'; } return; }
   if (b.id === 'reset') { S = blank(); save(); render(); }
@@ -615,13 +669,13 @@ document.addEventListener('input', e => {
   const el = e.target;
   if (el.id === 'agree') { S.agreed = el.checked; save(); render(); return; }
   if (el.dataset.k) { set(el.dataset.k, el.value === '' ? undefined : (el.type === 'number' || el.dataset.pain ? +el.value : el.value));
-    if (el.dataset.pain) { const o = document.getElementById(el.dataset.k + '-v'); if (o) o.textContent = el.value; } }
+    if (el.dataset.pain) { const o = document.getElementById(el.dataset.k + '-v'); if (o) o.textContent = el.value; } markDot(); }
 });
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.k && el.tagName === 'SELECT') set(el.dataset.k, el.value);
   if (el.dataset.cap && el.files?.[0]) { const [id, s] = el.dataset.cap.split('|'), img = new Image();
-    img.onload = () => { analyse(TESTS.find(t => t.id === id), s, img); };
+    img.onload = () => { analyse(TESTS.find(t => t.id === id), s, img).then(markDot); };
     img.src = URL.createObjectURL(el.files[0]); el.value = ''; }
 });
 const start = d => { if (d && d.p) S = Object.assign(blank(), d); render(); };
