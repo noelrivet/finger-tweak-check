@@ -29,7 +29,9 @@ On GitHub Pages or any static host, the **Live** button uses the camera directly
 
 | Path | What |
 |---|---|
-| `index.html` | The whole app: UI, triage model and plan generator |
+| `index.html` | The app UI, camera tests and hand tracking |
+| `logic.js` | Triage scoring, pulley grading and the recovery plan generator (pure functions) |
+| `tests/` | Unit tests for `logic.js`: run `npm test` (Node 20+, no dependencies) |
 | `mp/vision_bundle.mjs`, `mp/vision_wasm_internal.*` | `@mediapipe/tasks-vision` 1.4.0 runtime (Apache 2.0, see `mp/MEDIAPIPE-LICENSE`) |
 | `mp/hand_landmarker.task` | MediaPipe hand landmark model (float16, v1) |
 
