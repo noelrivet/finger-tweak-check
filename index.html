@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Finger tweak check</title>
 <meta name="claude:search" content="A mobile-friendly self-check for climbers with a sore finger. You enter your profile and what happened, take phone photos of simple hand positions that on-device hand tracking measures, and get a likely injury category with red flags and a phased recovery and strengthening plan. Educational triage tool, similar to a guided symptom checker for climbing finger pulley, lumbrical, tendon, joint and ligament injuries.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/archivo-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:Archivo;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/archivo-latin-wght.woff2) format('woff2')}
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121516);--ink:light-dark(#15191b,#eef0ee);--mut:light-dark(#5b6468,#a3abae);--rock:light-dark(#20282b,#0b0e0f);--chalk:#f3f1ec;--line:light-dark(#dfe3e4,#2c3437);--card:light-dark(#f4f6f6,#1b2022);--acc:#ff5a36;--sup:light-dark(#0f6e78,#46b6c2);--warn:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1f7a3f,#6fd49a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -624,7 +624,19 @@ document.addEventListener('change', e => {
     img.onload = () => { analyse(TESTS.find(t => t.id === id), s, img); };
     img.src = URL.createObjectURL(el.files[0]); el.value = ''; }
 });
-const start = d => { if (d && d.p) S = Object.assign(blank(), d); render(); };
+/* Cache the app and the hand tracker for offline use (only where service workers are allowed). */
+const swOK = 'serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname));
+const swControl = !swOK ? Promise.resolve() : navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.controller ? 0 :
+  new Promise(res => { navigator.serviceWorker.addEventListener('controllerchange', res, {once: true}); setTimeout(res, 5000); }), () => {});
+/* Warm up the hand tracker in the background from step 1, so the camera step is ready when the user gets there.
+   It waits for the service worker so the ~23 MB download is cached once for offline use.
+   Skipped when the browser asks to save data; the camera step still loads it on demand. */
+function preloadHL() {
+  if (navigator.connection?.saveData) return;
+  swControl.then(() => new Promise(res => 'requestIdleCallback' in window ? requestIdleCallback(res, {timeout: 3000}) : setTimeout(res, 1000)))
+    .then(() => loadHL()).catch(() => {});
+}
+const start = d => { if (d && d.p) S = Object.assign(blank(), d); render(); preloadHL(); };
 hot?.ready ? hot.ready(start) : start(hot?.data);
 }
 </script>
