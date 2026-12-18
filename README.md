@@ -32,8 +32,12 @@ On GitHub Pages or any static host, the **Live** button uses the camera directly
 | `index.html` | The whole app: UI, triage model and plan generator |
 | `mp/vision_bundle.mjs`, `mp/vision_wasm_internal.*` | `@mediapipe/tasks-vision` 1.4.0 runtime (Apache 2.0, see `mp/MEDIAPIPE-LICENSE`) |
 | `mp/hand_landmarker.task` | MediaPipe hand landmark model (float16, v1) |
+| `sw.js` | Service worker: caches the page and hand tracker so the app works offline after the first visit |
+| `fonts/archivo-latin-wght.woff2` | Archivo variable font, self-hosted (SIL OFL 1.1, see `fonts/ARCHIVO-OFL.txt`) |
 
-Photos never leave the device. Answers are stored in the browser's `localStorage` only.
+The hand tracker (about 23 MB) starts downloading in the background on the first step, so it's usually ready by the camera step. It's skipped when the browser's data saver is on. After the first visit everything is cached and the app works offline. If you change anything in `mp/` or `fonts/`, bump `ASSETS` in `sw.js` so phones pick up the new files.
+
+Nothing is fetched from other sites, not even fonts. Photos never leave the device. Answers are stored in the browser's `localStorage` only.
 
 ## Limits
 
